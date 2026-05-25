@@ -3,11 +3,11 @@
 import { type UseMutationResult, useMutation } from '@tanstack/react-query';
 
 /**
- * POST /api/providers/endpoints — ADR-010 v2 lock+checksum protocol.
+ * POST /api/providers/endpoints — protocolo de lock+checksum ADR-010 v2.
  *
- * Backend returns:
+ * El backend devuelve:
  *   200 → { new_sha256 }
- *   503 → { detail: { code: 'CONFIG_LOCKED', retry_after_s } }   + Retry-After header
+ *   503 → { detail: { code: 'CONFIG_LOCKED', retry_after_s } }   + header Retry-After
  *   409 → { detail: { code: 'CHECKSUM_MISMATCH', current_yaml, current_sha256 } }
  */
 export interface SaveEndpointsRequest {
@@ -65,7 +65,7 @@ export function useConfigSave(): UseMutationResult<
       if (response.ok) {
         return (await response.json()) as SaveEndpointsResponse;
       }
-      // Surface backend semantics via typed error.
+      // Exponer la semántica del backend mediante un error tipado.
       let body: {
         detail?: {
           code?: string;
@@ -77,7 +77,7 @@ export function useConfigSave(): UseMutationResult<
       try {
         body = (await response.json()) as typeof body;
       } catch {
-        // ignore JSON parse error — body may be empty
+        // ignorar error de parseo JSON — el body puede estar vacío
       }
       const detail = body.detail ?? {};
       const rawCode = detail.code ?? 'UNKNOWN';

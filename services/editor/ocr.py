@@ -8,15 +8,15 @@ _engine: Any | None = None
 
 
 class OcrUnavailableError(RuntimeError):
-    """Raised when the optional local OCR runtime is not installed."""
+    """Se lanza cuando el runtime local opcional de OCR no está instalado."""
 
 
 def _get_engine() -> Any:
     global _engine
     if _engine is None:
-        # paddleocr ships no PEP 561 stubs; runtime-only dependency.
+        # paddleocr no provee stubs PEP 561; dependencia solo en runtime.
         try:
-            from paddleocr import PaddleOCR  # type: ignore[import-not-found]  # heavy import, lazy
+            from paddleocr import PaddleOCR  # type: ignore[import-not-found]  # import pesado, lazy
         except ModuleNotFoundError as exc:
             if exc.name == "paddleocr":
                 raise OcrUnavailableError("paddleocr is not installed") from exc

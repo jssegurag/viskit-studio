@@ -51,7 +51,7 @@ function buildRecoveredSpec(
   const product = asRecord(payload.product);
   const brief = asRecord(asRecord(payload.combined_brief).product);
   const sellingPoints = Array.isArray(product.selling_points) ? product.selling_points : [];
-  const reasoning = jobPrompt ? `从历史任务恢复：${jobPrompt}` : '从历史任务恢复';
+  const reasoning = jobPrompt ? `Recuperado de una tarea histórica: ${jobPrompt}` : 'Recuperado de una tarea histórica';
   const name = asString(product.name) || asString(brief.name);
   const price = asNumber(product.price) ?? asNumber(brief.price);
 
@@ -148,7 +148,7 @@ export default function NewKitPage() {
     const statusMessageId = appendMessage({
       role: 'ai',
       type: 'text',
-      content: '正在恢复历史任务内容…',
+      content: 'Recuperando el contenido de la tarea histórica…',
     });
 
     void fetchGenerationJob(recoverJobId)
@@ -159,7 +159,7 @@ export default function NewKitPage() {
         const payload = snapshot.planner_payload;
         const recoveredPlan = sourceImageRef ? recoverOutputPlan(payload, sourceImageRef) : null;
         if (!sourceImageRef || !recoveredPlan) {
-          throw new Error('历史任务缺少源图或输出计划，无法恢复。');
+          throw new Error('La tarea histórica no tiene imagen fuente o plan de salida; no se puede recuperar.');
         }
         const previewUrl = `/api/source-images/${encodeURIComponent(sourceImageRef)}/image`;
         const resolvedPreviewUrl = resolveApiImageSrc(previewUrl);
@@ -182,7 +182,7 @@ export default function NewKitPage() {
           appendMessage({ role: 'user', type: 'text', content: snapshot.user_prompt });
         }
         updateMessage(statusMessageId, {
-          content: `已恢复任务 ${snapshot.job_id} 的商品信息和输出计划，可直接重新生成。`,
+          content: `Ya recuperamos la información del producto y el plan de salida de la tarea ${snapshot.job_id}; puedes volver a generar directamente.`,
         });
         appendMessage({ role: 'ai', type: 'card', content: 'confirmation-card' });
       })
@@ -190,7 +190,7 @@ export default function NewKitPage() {
         if (cancelled) return;
         const message = err instanceof Error ? err.message : String(err);
         updateMessage(statusMessageId, {
-          content: `历史任务恢复失败：${message}`,
+          content: `Falló la recuperación de la tarea histórica: ${message}`,
         });
       });
 
@@ -228,7 +228,7 @@ export default function NewKitPage() {
     const statusMessageId = appendMessage({
       role: 'ai',
       type: 'text',
-      content: '正在带入这张图…',
+      content: 'Cargando esta imagen…',
     });
 
     void importSourceImageFromImageId(sourceImageId)
@@ -244,14 +244,14 @@ export default function NewKitPage() {
         });
         updateMessage(imageMessageId, { content: imported.data_url });
         updateMessage(statusMessageId, {
-          content: '输入修改描述后发送即可重新生成。',
+          content: 'Escribe los cambios que quieras y envía para volver a generar.',
         });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
         const message = err instanceof Error ? err.message : String(err);
         updateMessage(statusMessageId, {
-          content: `图片带入失败：${message}`,
+          content: `Falló la carga de la imagen: ${message}`,
         });
       });
 
@@ -305,7 +305,7 @@ export default function NewKitPage() {
     }
   }, [job, setActiveJobId]);
 
-  // Warmup ping to mitigate cold-start latency (B3.5); failures are non-fatal
+  // Ping de warmup para mitigar la latencia de cold-start (B3.5); las fallas no son fatales
   React.useEffect(() => {
     fetch(`${apiBase}/api/kits/_warmup/extract`).catch(() => {});
   }, []);
@@ -321,13 +321,13 @@ export default function NewKitPage() {
       <main className="col-start-2 row-start-2 grid min-h-0 grid-cols-1 overflow-hidden lg:grid-cols-[minmax(520px,3fr)_minmax(320px,2fr)]">
         <section
           data-testid="chat-pane"
-          aria-label="套包生成对话"
+          aria-label="Diálogo de generación del kit"
           className="flex min-h-0 flex-col border-r border-border-subtle bg-surface-01"
         >
           <div className="flex items-center justify-between border-b border-border-subtle px-s-4 py-s-3">
             <div>
-              <p className="text-sm font-medium text-ink-primary">新建套包</p>
-              <p className="text-xs text-ink-muted">会话会自动暂存，切换页面后可继续</p>
+              <p className="text-sm font-medium text-ink-primary">Nuevo kit</p>
+              <p className="text-xs text-ink-muted">La conversación se guarda automáticamente; puedes continuar al cambiar de página</p>
             </div>
             <Button
               type="button"
@@ -337,7 +337,7 @@ export default function NewKitPage() {
               className="h-8 px-s-2 text-xs"
             >
               <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
-              新任务
+              Nueva tarea
             </Button>
           </div>
           <MessageList
@@ -349,7 +349,7 @@ export default function NewKitPage() {
 
         <section
           data-testid="grid-pane"
-          aria-label="生成图片预览"
+          aria-label="Vista previa de imágenes generadas"
           className="min-h-0 overflow-auto p-s-4"
         >
           <GenerationJobPreview

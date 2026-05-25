@@ -30,7 +30,7 @@ function formatDelta(value: number | null): string {
 export default function DashboardPage() {
   const t = useTranslations('dashboard');
   const tAll = useTranslations();
-  const locale = useLocale() as 'zh' | 'en';
+  const locale = useLocale() as 'zh' | 'en' | 'es';
   const router = useRouter();
   const metrics = useWeeklyMetrics();
   const kits = useRecentKits({ limit: 6 });

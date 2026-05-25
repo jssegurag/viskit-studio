@@ -47,8 +47,8 @@ export function WorkspaceReadyCard({ className }: WorkspaceReadyCardProps) {
             <span
               aria-hidden="true"
               className="inline-block h-3 w-3 rounded-input border border-border-subtle"
-              // Dynamic config-sourced color — surfaced via CSS custom property
-              // so the value comes from runtime data, not a hex literal in JSX.
+              // Color dinámico tomado del config — expuesto vía custom property CSS
+              // para que el valor venga del dato en runtime, no de un literal hex en JSX.
               style={
                 {
                   ['--swatch' as string]: swatch,

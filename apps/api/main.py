@@ -1,4 +1,4 @@
-"""FastAPI app factory for Viskit Studio API."""
+"""Fábrica de la app FastAPI para la API de Viskit Studio."""
 
 from __future__ import annotations
 
@@ -58,9 +58,10 @@ _load_local_env()
 # ---------------------------------------------------------------------------
 # Lifespan
 # ---------------------------------------------------------------------------
-# Live runtime config lives at data/config.yaml (gitignored).  On fresh
-# clone we bootstrap it from the committed example so the API boots without
-# manual setup; the example file itself stays read-only as documentation.
+# La configuración de runtime en vivo vive en data/config.yaml (ignorado por git).
+# En un clon nuevo lo inicializamos desde el ejemplo versionado para que la API
+# arranque sin configuración manual; el archivo de ejemplo en sí queda como
+# solo-lectura, a modo de documentación.
 _config_path = Path(os.environ.get("CONFIG_PATH", "data/config.yaml"))
 _example_path = Path("config.yaml.example")
 
@@ -87,7 +88,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         app.state.registry = boot_registry(_config_path)
     except ProviderConfigError as exc:
-        # ADR-005 v2 fail-loud — missing compliance_screen wins priority
+        # ADR-005 v2 fail-loud — la falta de compliance_screen tiene prioridad
         if exc.code == "ERR-PROV-001":
             print(
                 f"ERR-PROV-001 missing {exc.role} role — see ADR-005",
@@ -96,8 +97,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         else:
             print(f"{exc.code} {exc}", file=sys.stderr)
         sys.exit(1)
-    # EPIC-4B SSE channel — single in-process bus shared by orchestrator
-    # writers and the GET /api/kits/{kit_id}/events readers.
+    # Canal SSE de EPIC-4B — un único bus in-process compartido por los
+    # writers del orchestrator y los lectores de GET /api/kits/{kit_id}/events.
     app.state.kit_event_bus = KitEventBus()
     yield
 
@@ -106,7 +107,7 @@ app = FastAPI(
     title="Viskit Studio API",
     version="0.1.0",
     lifespan=lifespan,
-    # OpenAPI auto-generated at /openapi.json (default FastAPI behaviour)
+    # OpenAPI autogenerado en /openapi.json (comportamiento por defecto de FastAPI)
 )
 
 # ---------------------------------------------------------------------------
@@ -134,9 +135,9 @@ app.include_router(generation_plan_router)
 app.include_router(generation_jobs_router)
 app.include_router(assets_router)
 app.include_router(kits_router)
-# extract_router shares the /api/kits prefix (intentional — see extract.py).
-# Registered AFTER kits_router and copywriter_router; FastAPI disambiguates
-# GET /_warmup/extract vs POST /{kit_id}/extract by HTTP method, not ordering.
+# extract_router comparte el prefijo /api/kits (intencional — ver extract.py).
+# Se registra DESPUÉS de kits_router y copywriter_router; FastAPI desambigua
+# GET /_warmup/extract vs POST /{kit_id}/extract por el método HTTP, no por el orden.
 app.include_router(extract_router)
 app.include_router(metrics_router)
 app.include_router(queue_router)

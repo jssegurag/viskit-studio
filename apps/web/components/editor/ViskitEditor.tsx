@@ -12,11 +12,12 @@ export type ViskitEditorHandle = EditorRootHandle;
 export type ViskitEditorProps = EditorRootProps;
 
 /**
- * Public embeddable editor surface.
+ * Superficie pública e integrable del editor.
  *
- * `EditorRoot` remains the route-owned implementation. `ViskitEditor` is the
- * stable integration wrapper for callers that need tool config, callbacks, and
- * imperative export/save/load refs without depending on route internals.
+ * `EditorRoot` sigue siendo la implementación dueña de la ruta. `ViskitEditor`
+ * es el wrapper de integración estable para llamadores que necesitan
+ * configuración de herramientas, callbacks y refs imperativos de
+ * export/save/load sin depender de los internals de la ruta.
  */
 export const ViskitEditor = React.forwardRef<ViskitEditorHandle, ViskitEditorProps>(
   function ViskitEditor(props, ref) {

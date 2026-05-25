@@ -1,14 +1,15 @@
-"""Settings route — structured POST /api/settings with internal read-modify-write.
+"""Ruta de Settings — POST /api/settings estructurado con read-modify-write interno.
 
-EPIC-8: surfaces the 4 workspace-level options (``brand_color``,
-``default_locale``, ``monthly_cap_usd``, ``export_preset``) over a typed
-JSON envelope so the frontend stays simple (no checksum surface).
+EPIC-8: expone las 4 opciones a nivel de workspace (``brand_color``,
+``default_locale``, ``monthly_cap_usd``, ``export_preset``) sobre un sobre
+JSON tipado para que el frontend se mantenga simple (sin superficie de
+checksum).
 
-Internally the route does its own read → merge → write via
-:mod:`apps.api.lib.config_io`, with a bounded retry on
-``ConfigChecksumMismatchError`` / ``ConfigInodeChangedError`` so a
-concurrent provider-endpoints save can't cause spurious 409s for the
-plain Settings form.
+Internamente, la ruta hace su propio read → merge → write vía
+:mod:`apps.api.lib.config_io`, con un retry acotado en
+``ConfigChecksumMismatchError`` / ``ConfigInodeChangedError`` para que una
+escritura concurrente de provider-endpoints no pueda causar 409s espurios
+para el formulario simple de Settings.
 """
 
 from __future__ import annotations
@@ -37,15 +38,15 @@ _MAX_CHECKSUM_RETRIES = 3
 
 
 # ---------------------------------------------------------------------------
-# Request / response models
+# Modelos de request / response
 # ---------------------------------------------------------------------------
 
 
 class SettingsUpdate(BaseModel):
-    """All four fields optional — only the provided keys get merged."""
+    """Los cuatro campos son opcionales — solo se mergean las claves provistas."""
 
     brand_color: str | None = None
-    default_locale: Literal["zh", "en"] | None = None
+    default_locale: Literal["zh", "en", "es"] | None = None
     monthly_cap_usd: float | None = Field(default=None, ge=0)
     export_preset: str | None = None
 
@@ -69,7 +70,7 @@ class SettingsUpdate(BaseModel):
 
 
 class SettingsResponse(BaseModel):
-    """Post-write snapshot of the 4 workspace-level fields."""
+    """Snapshot post-escritura de los 4 campos a nivel de workspace."""
 
     brand_color: str | None
     default_locale: str | None
@@ -78,16 +79,17 @@ class SettingsResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Utilidades
 # ---------------------------------------------------------------------------
 
 
 def _config_path() -> Path:
-    """Resolve the active config path at request time.
+    """Resuelve la ruta de configuración activa en tiempo de request.
 
-    Default matches ``apps.api.main`` so the routes read/write the same file
-    the registry was booted from.  ``config.yaml.example`` is read-only
-    documentation and must never be mutated by request handlers.
+    El default coincide con ``apps.api.main`` para que las rutas
+    lean/escriban el mismo archivo desde el que arrancó el registry.
+    ``config.yaml.example`` es documentación de solo lectura y nunca debe
+    ser mutada por handlers de request.
     """
     return Path(os.environ.get("CONFIG_PATH", "data/config.yaml"))
 
@@ -100,7 +102,7 @@ def _parse_yaml(content: str) -> dict[str, Any]:
 
 
 def _merged_fields(update: SettingsUpdate) -> dict[str, Any]:
-    """Return the subset of update fields that were provided (non-None)."""
+    """Retorna el subconjunto de campos de update que fueron provistos (no-None)."""
     return {
         key: value
         for key, value in update.model_dump(exclude_none=True).items()
@@ -114,11 +116,11 @@ def _merged_fields(update: SettingsUpdate) -> dict[str, Any]:
 
 @router.post("", response_model=SettingsResponse)
 def post_settings(payload: SettingsUpdate) -> SettingsResponse:
-    """Read-modify-write the 4 workspace-level options into config.yaml.
+    """Read-modify-write de las 4 opciones a nivel de workspace en config.yaml.
 
-    Retries up to ``_MAX_CHECKSUM_RETRIES`` times if the config drifted
-    underneath us (concurrent provider save).  Inode-changed is treated
-    identically to checksum-mismatch.
+    Reintenta hasta ``_MAX_CHECKSUM_RETRIES`` veces si la config se desfasó
+    por debajo (escritura concurrente de provider). Inode-changed se trata
+    igual que checksum-mismatch.
     """
     path = _config_path()
     overrides = _merged_fields(payload)
@@ -149,9 +151,9 @@ def post_settings(payload: SettingsUpdate) -> SettingsResponse:
         last_data = data
         break
 
-    # ``last_data`` is always populated on the success path (loop sets it
-    # immediately before the break).  Fall back to a re-read if it isn't —
-    # this should never happen given the retry contract above.
+    # ``last_data`` siempre queda poblado en el camino exitoso (el loop lo
+    # setea justo antes del break). Cae a una relectura si no — esto nunca
+    # debería pasar dado el contrato de retry anterior.
     if last_data is None:
         content, _ = config_io.read(path)
         last_data = _parse_yaml(content)

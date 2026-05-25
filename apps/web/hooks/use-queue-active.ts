@@ -3,11 +3,11 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 
 /**
- * GET /api/queue/active — snapshot of orchestrator state.
+ * GET /api/queue/active — snapshot del estado del orquestador.
  *
- * Backend (apps/api/routes/queue.py) returns the bare list of jobs, NOT the
- * envelope object — `response_model=list[QueueJob]`.  Surface a `jobs[]`
- * shape locally so the dashboard can iterate predictably.
+ * El backend (apps/api/routes/queue.py) devuelve la lista cruda de jobs, NO el
+ * objeto envoltorio — `response_model=list[QueueJob]`. Exponemos una forma
+ * `jobs[]` localmente para que el dashboard pueda iterar de forma predecible.
  */
 export type QueueStageStatus = 'done' | 'active' | 'queued';
 

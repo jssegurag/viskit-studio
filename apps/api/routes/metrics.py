@@ -1,10 +1,11 @@
-"""GET /api/metrics/weekly — Dashboard KPI strip aggregations.
+"""GET /api/metrics/weekly — agregaciones para la franja de KPIs del Dashboard.
 
-Aggregates LIVE from ``marketing_kits`` + ``cost_events`` tables (no separate
-``weekly_metrics`` cache).  Returns the current ISO-week bucket (Mon-Sun) along
-with 12-week sparkline arrays for kits/compliance/cost.
+Agrega EN VIVO desde las tablas ``marketing_kits`` + ``cost_events`` (sin un
+caché ``weekly_metrics`` aparte). Retorna el bucket de la semana ISO actual
+(Lun-Dom) junto con arreglos sparkline de 12 semanas para kits/compliance/cost.
 
-``avg_manual_edit_min`` is NULL for v1 — no edit-time tracking surface yet.
+``avg_manual_edit_min`` es NULL en v1 — todavía no hay superficie de
+seguimiento del tiempo de edición.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ router = APIRouter(prefix="/api/metrics", tags=["metrics"])
 
 
 # ---------------------------------------------------------------------------
-# Response models
+# Modelos de respuesta
 # ---------------------------------------------------------------------------
 
 
@@ -42,12 +43,12 @@ class WeeklyMetricsResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Utilidades
 # ---------------------------------------------------------------------------
 
 
 def _iso_week_start(today: date) -> date:
-    """Return Monday of *today*'s ISO week (Mon=0)."""
+    """Retorna el lunes de la semana ISO de *today* (Lun=0)."""
     return today - timedelta(days=today.weekday())
 
 
@@ -56,7 +57,7 @@ def _month_start(today: date) -> date:
 
 
 def _twelve_week_starts(today: date) -> list[date]:
-    """Return the Monday of each of the past 12 ISO weeks (oldest first)."""
+    """Retorna el lunes de cada una de las últimas 12 semanas ISO (más antiguas primero)."""
     this_monday = _iso_week_start(today)
     return [this_monday - timedelta(weeks=11 - i) for i in range(12)]
 
@@ -79,7 +80,7 @@ def _row_date(value: object) -> date | None:
 
 
 # ---------------------------------------------------------------------------
-# Route
+# Ruta
 # ---------------------------------------------------------------------------
 
 
@@ -87,7 +88,7 @@ def _row_date(value: object) -> date | None:
 def get_weekly_metrics(
     session: Annotated[Session, Depends(get_session)],
 ) -> WeeklyMetricsResponse:
-    """Aggregate live metrics — current-ISO-week kits + 12-week sparklines."""
+    """Agrega métricas en vivo — kits de la semana ISO actual + sparklines de 12 semanas."""
     today = datetime.now(UTC).date()
     week_start = _iso_week_start(today)
     week_end_exclusive = week_start + timedelta(days=7)
@@ -96,7 +97,7 @@ def get_weekly_metrics(
     window_start = starts[0]
     window_end_exclusive = starts[-1] + timedelta(days=7)
 
-    # Current-week kits count
+    # Conteo de kits de la semana actual
     kits_this_week_row = session.execute(
         text(
             "SELECT COUNT(*) FROM marketing_kits"
@@ -106,8 +107,9 @@ def get_weekly_metrics(
     ).scalar()
     kits_this_week = int(kits_this_week_row or 0)
 
-    # Current-week avg compliance. Generated kits persist the canonical score on
-    # marketing_kits; legacy copywriting tables may be absent for image-only kits.
+    # Promedio de compliance de la semana actual. Los kits generados persisten
+    # el score canónico en marketing_kits; las tablas legadas de copywriting
+    # pueden estar ausentes para kits de solo imágenes.
     avg_compliance_row = session.execute(
         text(
             "SELECT AVG(score) FROM marketing_kits"
@@ -120,7 +122,7 @@ def get_weekly_metrics(
         float(avg_compliance_row) if avg_compliance_row is not None else None
     )
 
-    # MTD api spend
+    # Gasto API mes-a-fecha
     spend_row = session.execute(
         text(
             "SELECT COALESCE(SUM(cost_usd), 0) FROM cost_events"
@@ -130,8 +132,9 @@ def get_weekly_metrics(
     ).scalar()
     api_spend_usd_mtd = float(spend_row or 0.0)
 
-    # 12-week sparks — gather rows with portable SQL, then group in Python so
-    # both PostgreSQL and SQLite avoid dialect-specific date_trunc/:: casts.
+    # Sparks de 12 semanas — recolecta filas con SQL portable y luego agrupa
+    # en Python para que tanto PostgreSQL como SQLite eviten date_trunc/casts
+    # ::dependientes del dialecto.
     kit_rows = session.execute(
         text(
             "SELECT created_at"

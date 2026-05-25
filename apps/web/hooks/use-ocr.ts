@@ -3,9 +3,9 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 
 /**
- * Mirrors `apps/api/routes/images.py:TextBoxOut`. The OpenAPI bundle does
- * not yet export the `/api/images/{id}/ocr` shape (gen:api runs in US-012),
- * so we declare the response type locally — same pattern as use-health.ts.
+ * Refleja `apps/api/routes/images.py:TextBoxOut`. El bundle de OpenAPI aún no
+ * exporta la forma de `/api/images/{id}/ocr` (gen:api corre en US-012),
+ * por lo que declaramos el tipo de respuesta localmente — mismo patrón que use-health.ts.
  */
 export interface OcrBox {
   x: number;
@@ -31,8 +31,8 @@ export function useOcr(imageId: string | undefined): UseQueryResult<OcrResponse,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 60 * 60 * 1000,
     queryFn: async () => {
-      // openapi-fetch hasn't been regenerated for the editor routes yet, so
-      // drop to raw fetch with the same base URL the generated client uses.
+      // openapi-fetch aún no se ha regenerado para las rutas del editor, así
+      // que caemos a fetch crudo con la misma URL base que usa el cliente generado.
       const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';
       const res = await fetch(
         `${baseUrl}/api/images/${encodeURIComponent(imageId as string)}/ocr`,

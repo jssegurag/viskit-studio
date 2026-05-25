@@ -346,6 +346,7 @@
       "locale_label": "语言",
       "locale_zh": "中文",
       "locale_en": "English",
+      "locale_es": "Spanish",
       "required_hint": "必填",
       "price_hint": "需大于 0"
     },
@@ -433,6 +434,7 @@
     "export_preset_hint": "用于后续生成规格和导出格式的默认平台，不会立即导出文件",
     "locale_zh": "中文",
     "locale_en": "English",
+    "locale_es": "Spanish",
     "preset_taobao_v2": "淘宝 v2",
     "preset_tmall": "天猫",
     "preset_generic_v1": "通用 v1",
@@ -457,6 +459,7 @@
     "category_amazon_hero": "Amazon 主图",
     "locale_zh": "中文",
     "locale_en": "英文",
+    "locale_es": "西班牙文",
     "thumbnail_placeholder": "暂无预览",
     "tags_more_pattern": "+{count} 个"
   }

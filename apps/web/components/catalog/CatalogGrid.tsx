@@ -7,7 +7,7 @@ import type { KitListItem } from '@/hooks/use-recent-kits';
 
 export interface CatalogGridProps {
   kits: KitListItem[];
-  locale: 'zh' | 'en';
+  locale: 'zh' | 'en' | 'es';
   labels: { empty: string; openImage: string };
   onKitClick?: (kit: KitListItem) => void;
   onImageClick?: (kit: KitListItem, imageIndex: number) => void;

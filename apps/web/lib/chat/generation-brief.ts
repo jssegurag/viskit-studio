@@ -108,7 +108,7 @@ export function applyGenerationBriefDraft(
   previousSpec: InferredSpec,
   previousPlan: GenerationPlan
 ): { spec: InferredSpec; plan: GenerationPlan } {
-  const reason = '用户在 LLM brief 中确认/编辑';
+  const reason = 'Confirmado/editado por el usuario en el brief del LLM';
   const name = draft.product.name.trim();
   const sellingPoints = draft.selling_points.map((point) => point.trim()).filter(Boolean);
   const outputById = new Map(draft.outputs.map((output) => [output.id, output]));
@@ -159,27 +159,27 @@ export function buildRewriteSpecPayload(
     .map((output) => {
       const parts = [
         output.title.trim(),
-        output.output_kind.trim() ? `类型：${output.output_kind.trim()}` : '',
-        output.aspect_ratio.trim() ? `比例：${output.aspect_ratio.trim()}` : '',
-        output.reason.trim() ? `意图：${output.reason.trim()}` : '',
-        output.template_name.trim() ? `模板：${output.template_name.trim()}` : '',
+        output.output_kind.trim() ? `Tipo: ${output.output_kind.trim()}` : '',
+        output.aspect_ratio.trim() ? `Proporción: ${output.aspect_ratio.trim()}` : '',
+        output.reason.trim() ? `Intención: ${output.reason.trim()}` : '',
+        output.template_name.trim() ? `Plantilla: ${output.template_name.trim()}` : '',
       ].filter(Boolean);
-      return parts.join('；');
+      return parts.join('; ');
     })
     .filter(Boolean);
   const defaultPoint =
     [draft.product.brand, draft.product.category, promptText].filter(Boolean).join(' ') ||
-    '商品基础展示';
+    'Presentación básica del producto';
   const productPoints = sellingPointTexts.length > 0 ? sellingPointTexts : [defaultPoint];
   const selling_points: KitSellingPoint[] = [
     ...productPoints.map((point) => ({
       title: point,
-      evidence: promptText ? `${point}；用户提示：${promptText}` : point,
+      evidence: promptText ? `${point}; instrucción del usuario: ${promptText}` : point,
       priority: 'high' as const,
     })),
     ...outputBriefTexts.map((point) => ({
-      title: `输出计划：${point.slice(0, 48)}`,
-      evidence: promptText ? `${point}；用户提示：${promptText}` : point,
+      title: `Plan de salida: ${point.slice(0, 48)}`,
+      evidence: promptText ? `${point}; instrucción del usuario: ${promptText}` : point,
       priority: 'medium' as const,
     })),
   ];

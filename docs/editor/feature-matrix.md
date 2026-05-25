@@ -1,70 +1,75 @@
-# Viskit Editor Feature Matrix
+# Matriz de funcionalidades del editor de Viskit
 
-This matrix is the release gate for the editor refactor approved in
-`.omx/plans/ralplan-editor-refactor-implementation.md`. A row can move to **Done** only when it
-has implementation files, automated coverage, and no known compatibility debt. Rows that use a tested equivalent must name the supported behavior and the explicit
-automated or optional release sign-off evidence.
+Esta matriz es la puerta de la versión para la refactorización del editor aprobada en
+`.omx/plans/ralplan-editor-refactor-implementation.md`. Una fila solo puede pasar a **Done** cuando
+tiene archivos de implementación, cobertura automatizada y ninguna deuda de compatibilidad conocida.
+Las filas que usan un equivalente probado deben nombrar el comportamiento admitido y la evidencia
+explícita automatizada o de aprobación opcional de la versión.
 
-## Status legend
+## Leyenda de estado
 
-- **Done** — implemented and covered by automated tests or an existing verified flow.
-- **Core ready** — headless document/tool/history contract exists; UI or pixel implementation has
-  bounded automated evidence and optional sign-off evidence is explicit.
-- **Existing flow** — current editor behavior remains green while migration proceeds.
-- **Tested equivalent** — the release behavior is intentionally narrower than the PRD wording, with
-  automated evidence proving the supported equivalent and hidden/disabled unsupported affordances.
+- **Done** — implementado y cubierto por pruebas automatizadas o un flujo verificado existente.
+- **Core ready** — existe el contrato headless de documento/herramienta/historial; la implementación
+  de UI o píxeles tiene evidencia automatizada acotada y la evidencia opcional de aprobación es
+  explícita.
+- **Existing flow** — el comportamiento actual del editor permanece en verde mientras avanza la
+  migración.
+- **Tested equivalent** — el comportamiento de la versión es intencionalmente más acotado que el
+  enunciado del PRD, con evidencia automatizada que prueba el equivalente admitido y los controles
+  no admitidos ocultos/deshabilitados.
 
-## Phase 0/1 guardrails
+## Guardas de la fase 0/1
 
-| Capability group | Status | Implementation owner/files | Coverage / gate |
+| Grupo de capacidad | Estado | Responsable/archivos de implementación | Cobertura / puerta |
 | --- | --- | --- | --- |
-| Viskit image open by `image_id` | Existing flow | `apps/web/app/[locale]/editor/[image_id]/page.tsx`, `apps/web/components/editor/EditorRoot.tsx`, `apps/web/lib/editor/route.ts` | Route decoding and editor shell component smoke via `pnpm --filter @viskit/web test:editor-component-smoke`; image byte route tests stay green. |
-| Versioned editor document schema | Core ready | `apps/web/lib/editor/document.ts`, `apps/web/lib/editor/serialization.ts` | `pnpm --filter @viskit/web test:editor-core` |
-| Versioned project JSON / design state | Core ready with wrapper reconciliation | `apps/web/lib/editor/serialization.ts`, `apps/web/lib/api/images.ts`, `apps/api/routes/images.py` | Editor-core serialization tests plus `apps/api/test_images_routes.py` wrapped project save/import/export tests. |
-| Layer model and selection invariants | Core ready | `apps/web/lib/editor/layers.ts`, `apps/web/lib/editor/document.ts` | `pnpm --filter @viskit/web test:editor-core` |
-| Canvas/layer model | Core ready with visible state feedback | `apps/web/lib/editor/document.ts`, `apps/web/lib/editor/layers.ts`, `apps/web/components/editor/CanvasStage.tsx` | Editor-core tests, component smoke, and guardrail checks for canvas loading/error states. |
-| Typed command/history model | Core ready | `apps/web/lib/editor/history.ts`, `apps/web/components/editor/HistoryTimeline.tsx` | `pnpm --filter @viskit/web test:editor-core`; component smoke covers focus and cursor jump behavior. |
-| Tool registry contract | Core ready | `apps/web/lib/editor/tools.ts` | `pnpm --filter @viskit/web test:editor-core`; hidden/disabled unsupported affordances stay filtered or inert. |
-| Fabric adapter boundary | Core ready | `apps/web/lib/editor/adapters/fabric.ts`, `apps/web/lib/editor/test-hooks.ts` | Adapter descriptor tests and non-production test-hook guardrails. |
-| Current OCR text overlay | Existing flow | `apps/web/components/editor/TextLayerOverlay.tsx`, `apps/web/components/editor/CanvasStage.tsx` | Guardrail tests cover OCR empty/error operator feedback and stable overlay contracts. |
-| Current inpaint mask/save flow | Existing flow | `apps/web/components/editor/EditorRoot.tsx`, `apps/web/hooks/use-inpaint.ts`, `apps/web/lib/api/images.ts` | Existing API behavior and ToolOptionsPanel state guardrails remain covered. |
-| Save replace/copy for Viskit assets | Existing flow | `apps/web/lib/api/images.ts`, `apps/api/routes/images.py` | `apps/api/test_images_routes.py` save replace/copy and asset workflow tests. |
-| AI inpaint mask workflow | Existing flow; Core ready for mask command state | `apps/web/components/editor/EditorRoot.tsx`, `apps/web/components/editor/ToolOptionsPanel.tsx`, `apps/api/routes/images.py` | Existing inpaint route/unit checks plus guardrail tests for visible disabled/streaming states. |
+| Apertura de imagen de Viskit por `image_id` | Existing flow | `apps/web/app/[locale]/editor/[image_id]/page.tsx`, `apps/web/components/editor/EditorRoot.tsx`, `apps/web/lib/editor/route.ts` | Smoke de decodificación de ruta y del componente shell del editor vía `pnpm --filter @viskit/web test:editor-component-smoke`; las pruebas de la ruta de bytes de imagen permanecen en verde. |
+| Esquema versionado del documento del editor | Core ready | `apps/web/lib/editor/document.ts`, `apps/web/lib/editor/serialization.ts` | `pnpm --filter @viskit/web test:editor-core` |
+| JSON versionado del proyecto / estado de diseño | Core ready con reconciliación del wrapper | `apps/web/lib/editor/serialization.ts`, `apps/web/lib/api/images.ts`, `apps/api/routes/images.py` | Pruebas de serialización del núcleo del editor más pruebas envueltas de guardar/importar/exportar proyecto en `apps/api/test_images_routes.py`. |
+| Modelo de capas e invariantes de selección | Core ready | `apps/web/lib/editor/layers.ts`, `apps/web/lib/editor/document.ts` | `pnpm --filter @viskit/web test:editor-core` |
+| Modelo de canvas/capas | Core ready con retroalimentación visible de estado | `apps/web/lib/editor/document.ts`, `apps/web/lib/editor/layers.ts`, `apps/web/components/editor/CanvasStage.tsx` | Pruebas del núcleo del editor, smoke de componentes y verificaciones de guarda para los estados de carga/error del canvas. |
+| Modelo de comandos tipados/historial | Core ready | `apps/web/lib/editor/history.ts`, `apps/web/components/editor/HistoryTimeline.tsx` | `pnpm --filter @viskit/web test:editor-core`; el smoke de componentes cubre el comportamiento de foco y salto del cursor. |
+| Contrato del registro de herramientas | Core ready | `apps/web/lib/editor/tools.ts` | `pnpm --filter @viskit/web test:editor-core`; los controles no admitidos ocultos/deshabilitados permanecen filtrados o inertes. |
+| Límite del adaptador de Fabric | Core ready | `apps/web/lib/editor/adapters/fabric.ts`, `apps/web/lib/editor/test-hooks.ts` | Pruebas de descriptores del adaptador y guardas de los test hooks no productivos. |
+| Superposición de texto OCR actual | Existing flow | `apps/web/components/editor/TextLayerOverlay.tsx`, `apps/web/components/editor/CanvasStage.tsx` | Las pruebas de guarda cubren la retroalimentación al operador en OCR vacío/error y los contratos estables de la superposición. |
+| Flujo actual de máscara/guardado de inpaint | Existing flow | `apps/web/components/editor/EditorRoot.tsx`, `apps/web/hooks/use-inpaint.ts`, `apps/web/lib/api/images.ts` | El comportamiento existente de la API y las guardas de estado de ToolOptionsPanel siguen cubiertos. |
+| Guardar reemplazar/copiar para activos de Viskit | Existing flow | `apps/web/lib/api/images.ts`, `apps/api/routes/images.py` | Pruebas de guardar reemplazar/copiar y de flujo de activos en `apps/api/test_images_routes.py`. |
+| Flujo de máscara de inpaint con IA | Existing flow; Core ready para el estado del comando de máscara | `apps/web/components/editor/EditorRoot.tsx`, `apps/web/components/editor/ToolOptionsPanel.tsx`, `apps/api/routes/images.py` | Verificaciones existentes de ruta/unitarias de inpaint más pruebas de guarda para los estados visibles deshabilitado/streaming. |
 
-## Required PRD capability matrix
+## Matriz de capacidades requeridas por el PRD
 
-| PRD group | Target release capability | Current status | Implementation / coverage gate |
+| Grupo del PRD | Capacidad objetivo para la versión | Estado actual | Puerta de implementación / cobertura |
 | --- | --- | --- | --- |
-| Select, move, and transform | Select layers, move/transform selected layer, keyboard shortcuts | Core ready with visible select/move flow | `apps/web/lib/editor/commands.ts`, `apps/web/lib/editor/tools.ts`, `ToolRail.tsx`, `CanvasStage.tsx`; `pnpm --filter @viskit/web test:editor-core`, `pnpm --filter @viskit/web test:editor-component-smoke`, typecheck, and build. Component shortcut/focus smoke is covered; browser canvas capture can be attached as optional release evidence. |
-| OCR text as editable layers | OCR boxes become editable text layers with history | Existing flow; Core ready for `ocr-text` layers | `TextLayerOverlay.tsx`, `CanvasStage.tsx`, `LayerPanel.tsx`, and guardrail tests cover OCR empty/error feedback, layer contracts, and focus-safe controls. |
-| AI inpaint mask | Mask draw/commit/success/error/abort reconciles as history command | Existing flow; Core ready for `mask` layer + `ai.inpaint.commit` command | `ToolOptionsPanel.tsx`, `use-inpaint.ts`, and API route tests preserve terminal states; mocked stream/browser capture can be attached as optional release evidence. |
-| Crop, resize, rotate, and flip | Raster transform commands update document/canvas/export dimensions | Core ready for headless commands | `apps/web/lib/editor/commands.ts`, `document.ts`, `adapters/fabric.ts`; editor-core command tests pass and component export/download helper smoke is covered. |
-| Brush, pencil, eraser, fill, and color picker | Paint stroke layers and pixel-edit tools | Core ready for paint layers/commands | Headless paint layer serialization and performance smoke pass; visible pixel-edit browser capture can be attached as optional release evidence. |
-| Pixel selection / magic-wand equivalent | Pixel/region selection with documented fallback if needed | Core ready for mask selection model | Selection model, mask commands, and adapter descriptor coverage pass; user-facing advanced selection browser capture can be attached as optional release evidence. |
-| Shapes and annotations | Rect, ellipse, polygon, line, arrow, pen as vector layers | Core ready for vector layers/commands | Vector layer commands and adapter tests pass; component export/download helper smoke is covered. |
-| Watermark and image overlay | Imported image overlay with opacity/transform/history | Core ready for raster overlay model | Raster layer commands, opacity/transform, project persistence, and component export helper smoke are covered. |
-| Clone, blur, sharpen, desaturate, and content-fill class tools | Implement feasible tools or documented tested equivalent | Tested equivalent: unsupported destructive tools hidden; reversible filter metadata covered | `apps/web/lib/editor/tools.ts` exposes no inert clone/content-fill tool; `layers.ts`, `commands.ts`, and editor-core tests cover reversible filter metadata for blur/sharpen/desaturate-style adjustments. |
-| Filters and finetunes | Brightness, contrast, hue/saturation/luminance, warmth, grayscale, negative, presets | Core ready for reversible filter commands | `commands.ts` and `layers.ts` cover filter metadata/clamping; visible filter UI/browser capture can be attached as optional release evidence. |
-| Layers panel operations | Order, selection, visibility, lock, opacity, rename, duplicate, merge, flatten, delete | Core ready with component focus coverage | `LayerPanel.tsx` exposes stable row/action test IDs, keyboard/focus affordances, disabled base-image guards, and guardrail coverage. |
-| Workspace UI panels | Tool rail, canvas, layer panel, tool options, history, import/export affordances | Core ready with visible wiring | `EditorRoot.tsx`, `ViskitEditor.tsx`, `ToolRail.tsx`, `LayerPanel.tsx`, `ToolOptionsPanel.tsx`; static contracts, typecheck, build, and `pnpm --filter @viskit/web test:editor-component-smoke` pass for route/export/keyboard/focus smoke. |
-| Local file import / drag-drop / paste / data URL / URL import | Local file, drag/drop, paste, data URL, CORS-safe URL | Core ready for project/local-file/data-URL paths | `apps/web/lib/api/images.ts`, `apps/api/routes/source_images.py`, and backend source-image tests cover data URL, existing-image import, BMP/TIFF/GIF preservation, and unsupported image rejection. Drag/drop/paste/remote URL browser capture can be attached as optional operator evidence. |
-| Export PNG/JPEG/WebP and project JSON | PNG/JPEG/WebP plus project JSON | Core ready with visible export controls | `EditorRoot.tsx`, `ViskitEditor.tsx`, `apps/web/lib/editor/downloads.ts`, `lib/api/images.ts`; backend project export tests and component download filename/MIME/data-URL smoke pass. |
-| BMP/TIFF/animated GIF support or tested equivalent | Import/export support or documented tested equivalent | Tested equivalent: source import preserves BMP/TIFF/GIF bytes; raster export stays PNG/JPEG/WebP | `apps/api/routes/source_images.py` accepts and stores `image/bmp`, `image/tiff`, and `image/gif`; `apps/api/test_images_routes.py` verifies preserved bytes and unsupported SVG rejection. |
-| Project/design-state JSON | Save/load versioned document state with migration hooks | Core ready with UI/backend wrapper persistence | `serialization.ts`, `EditorRoot.tsx`, `lib/api/images.ts`, `apps/api/routes/images.py`; editor-core and backend route tests pass for wrapped frontend project JSON and canonical backend export. |
-| Typed command history / dirty checkpoints | Undo/redo, capped history, save checkpoints, dirty state | Core ready | `apps/web/lib/editor/history.ts`; `pnpm --filter @viskit/web test:editor-core`. |
-| Configurable Viskit editor embed API | Enabled groups, default tool, theme/locale, callbacks, imperative export/update refs | Core ready with public wrapper | `ViskitEditor.tsx`, `EditorRoot.tsx`, `tools.ts`; typecheck/build pass, and route/export/keyboard/focus component smoke covers the public shell. |
-| Performance guardrails | Large image, 30 layers, 100 history commands | Core ready for headless smoke | `apps/web/lib/editor/core-tests.ts` covers 4096px document, 30 OCR layers, 120 commands capped to 100; component export smoke passes. Browser visual performance capture can be attached as optional release evidence. |
-| Licensing and attribution | MIT attribution for copied/derived Filerobot/miniPaint code | Done for Phase 0/1: no copied reference code landed | Add attribution before any future direct port; current first-party code has no copied reference-code dependency. |
-| Quality gates and release audit | Lint, typecheck, Python tests, web build, performance/UX smoke, no-old-code audit | Core ready / final integration gates green after task 4 | `docs/editor/release-audit.md`; final gates are `make test`, `make lint`, `make typecheck`, `make web-build`, editor-core, component smoke, schema checks, and guardrail tests. |
+| Seleccionar, mover y transformar | Seleccionar capas, mover/transformar capa seleccionada, atajos de teclado | Core ready con flujo visible de seleccionar/mover | `apps/web/lib/editor/commands.ts`, `apps/web/lib/editor/tools.ts`, `ToolRail.tsx`, `CanvasStage.tsx`; `pnpm --filter @viskit/web test:editor-core`, `pnpm --filter @viskit/web test:editor-component-smoke`, typecheck y build. El smoke de atajos/foco del componente está cubierto; la captura del canvas en el navegador puede adjuntarse como evidencia opcional de la versión. |
+| OCR de texto como capas editables | Los recuadros de OCR se convierten en capas de texto editables con historial | Existing flow; Core ready para capas `ocr-text` | `TextLayerOverlay.tsx`, `CanvasStage.tsx`, `LayerPanel.tsx`, y las pruebas de guarda cubren la retroalimentación de OCR vacío/error, contratos de capa y controles seguros para el foco. |
+| Máscara de inpaint con IA | El draw/commit/success/error/abort de la máscara se reconcilia como comando de historial | Existing flow; Core ready para la capa `mask` + comando `ai.inpaint.commit` | `ToolOptionsPanel.tsx`, `use-inpaint.ts` y las pruebas de la ruta de la API preservan los estados terminales; la captura mockeada de stream/navegador puede adjuntarse como evidencia opcional de la versión. |
+| Recortar, redimensionar, rotar y voltear | Los comandos de transformación rasterizada actualizan dimensiones de documento/canvas/exportación | Core ready para comandos headless | `apps/web/lib/editor/commands.ts`, `document.ts`, `adapters/fabric.ts`; las pruebas de comandos del núcleo del editor pasan y el smoke del helper de exportación/descarga del componente está cubierto. |
+| Pincel, lápiz, borrador, relleno y selector de color | Capas de trazos de pintura y herramientas de edición de píxeles | Core ready para capas/comandos de pintura | Serialización headless de capas de pintura y smoke de rendimiento pasan; la captura visible en navegador de edición de píxeles puede adjuntarse como evidencia opcional de la versión. |
+| Selección de píxeles / equivalente de varita mágica | Selección de píxeles/regiones con respaldo documentado si es necesario | Core ready para el modelo de selección por máscara | El modelo de selección, los comandos de máscara y la cobertura de descriptores del adaptador pasan; la captura en navegador de selección avanzada visible al usuario puede adjuntarse como evidencia opcional de la versión. |
+| Formas y anotaciones | Rectángulo, elipse, polígono, línea, flecha, pluma como capas vectoriales | Core ready para capas/comandos vectoriales | Los comandos de capas vectoriales y las pruebas del adaptador pasan; el smoke del helper de exportación/descarga del componente está cubierto. |
+| Marca de agua y superposición de imagen | Superposición de imagen importada con opacidad/transformación/historial | Core ready para el modelo de superposición rasterizada | Los comandos de capa rasterizada, opacidad/transformación, persistencia de proyecto y smoke del helper de exportación del componente están cubiertos. |
+| Herramientas tipo clonar, desenfocar, enfocar, desaturar y relleno por contenido | Implementar herramientas factibles o equivalente probado documentado | Tested equivalent: herramientas destructivas no admitidas ocultas; metadatos de filtros reversibles cubiertos | `apps/web/lib/editor/tools.ts` no expone herramientas inertes de clonar/relleno por contenido; `layers.ts`, `commands.ts` y las pruebas del núcleo del editor cubren los metadatos de filtros reversibles para ajustes tipo desenfocar/enfocar/desaturar. |
+| Filtros y ajustes finos | Brillo, contraste, tono/saturación/luminancia, calidez, escala de grises, negativo, presets | Core ready para comandos de filtros reversibles | `commands.ts` y `layers.ts` cubren los metadatos/clamping de filtros; la captura visible de la UI/navegador de filtros puede adjuntarse como evidencia opcional de la versión. |
+| Operaciones del panel de capas | Orden, selección, visibilidad, bloqueo, opacidad, renombrar, duplicar, fusionar, aplanar, eliminar | Core ready con cobertura de foco en componentes | `LayerPanel.tsx` expone IDs de prueba estables para filas/acciones, controles de teclado/foco, guardas para la imagen base deshabilitada y cobertura de guardas. |
+| Paneles UI del workspace | Riel de herramientas, canvas, panel de capas, opciones de herramienta, historial, controles de importar/exportar | Core ready con cableado visible | `EditorRoot.tsx`, `ViskitEditor.tsx`, `ToolRail.tsx`, `LayerPanel.tsx`, `ToolOptionsPanel.tsx`; los contratos estáticos, typecheck, build y `pnpm --filter @viskit/web test:editor-component-smoke` pasan para el smoke de ruta/exportación/teclado/foco. |
+| Importación de archivo local / arrastrar y soltar / pegar / data URL / importación por URL | Archivo local, arrastrar/soltar, pegar, data URL, URL segura para CORS | Core ready para rutas de proyecto/archivo local/data URL | `apps/web/lib/api/images.ts`, `apps/api/routes/source_images.py` y las pruebas de imagen de origen del backend cubren data URL, importación de imagen existente, preservación de BMP/TIFF/GIF y rechazo de imágenes no admitidas. La captura en navegador de arrastrar/soltar/pegar/URL remota puede adjuntarse como evidencia opcional del operador. |
+| Exportar PNG/JPEG/WebP y JSON de proyecto | PNG/JPEG/WebP más JSON de proyecto | Core ready con controles visibles de exportación | `EditorRoot.tsx`, `ViskitEditor.tsx`, `apps/web/lib/editor/downloads.ts`, `lib/api/images.ts`; las pruebas de exportación de proyecto del backend y el smoke del nombre de archivo/MIME/data URL de descarga del componente pasan. |
+| Soporte de BMP/TIFF/GIF animado o equivalente probado | Soporte de importación/exportación o equivalente probado documentado | Tested equivalent: la importación de origen preserva los bytes BMP/TIFF/GIF; la exportación rasterizada permanece en PNG/JPEG/WebP | `apps/api/routes/source_images.py` acepta y almacena `image/bmp`, `image/tiff` e `image/gif`; `apps/api/test_images_routes.py` verifica los bytes preservados y el rechazo de SVG no admitido. |
+| JSON de proyecto/estado de diseño | Guardar/cargar estado versionado del documento con hooks de migración | Core ready con persistencia envuelta de UI/backend | `serialization.ts`, `EditorRoot.tsx`, `lib/api/images.ts`, `apps/api/routes/images.py`; las pruebas del núcleo del editor y de las rutas del backend pasan para el JSON envuelto del proyecto del frontend y la exportación canónica del backend. |
+| Historial de comandos tipados / puntos de control dirty | Undo/redo, historial con tope, puntos de control de guardado, estado dirty | Core ready | `apps/web/lib/editor/history.ts`; `pnpm --filter @viskit/web test:editor-core`. |
+| API configurable de embed del editor de Viskit | Grupos habilitados, herramienta por defecto, tema/locale, callbacks, refs imperativas de exportar/actualizar | Core ready con wrapper público | `ViskitEditor.tsx`, `EditorRoot.tsx`, `tools.ts`; typecheck/build pasan, y el smoke de componente para ruta/exportación/teclado/foco cubre el shell público. |
+| Guardas de rendimiento | Imagen grande, 30 capas, 100 comandos de historial | Core ready para smoke headless | `apps/web/lib/editor/core-tests.ts` cubre documento de 4096px, 30 capas OCR, 120 comandos limitados a 100; el smoke de exportación del componente pasa. La captura visual de rendimiento en navegador puede adjuntarse como evidencia opcional de la versión. |
+| Licencias y atribución | Atribución MIT para código copiado/derivado de Filerobot/miniPaint | Done para la fase 0/1: no se incorporó código de referencia copiado | Agregar atribución antes de cualquier port directo futuro; el código propio actual no tiene dependencia de código de referencia copiado. |
+| Puertas de calidad y auditoría de versión | Lint, typecheck, pruebas de Python, build web, smoke de rendimiento/UX, auditoría sin código antiguo | Core ready / puertas finales de integración en verde después de la tarea 4 | `docs/editor/release-audit.md`; las puertas finales son `make test`, `make lint`, `make typecheck`, `make web-build`, núcleo del editor, smoke de componentes, verificaciones de esquema y pruebas de guarda. |
 
-## Release gate
+## Puerta de versión
 
-Release-ready claim rules:
+Reglas para declarar listo para versión:
 
-1. Every row above must either be **Done**, **Core ready**, **Existing flow**, or **Tested equivalent**
-   with implementation files and automated evidence named in the matrix.
-2. `make lint`, `make typecheck`, `uv run python -m unittest discover`, and `make web-build` must
-   pass after the worker-lane changes are integrated.
-3. No duplicate old/new editor behavior may remain outside an intentional adapter boundary.
-4. The PR summary must link this matrix and list optional browser/sign-off evidence separately
-   from implementation completeness.
+1. Cada fila anterior debe ser **Done**, **Core ready**, **Existing flow** o **Tested equivalent**
+   con archivos de implementación y evidencia automatizada nombrados en la matriz.
+2. `make lint`, `make typecheck`, `uv run python -m unittest discover` y `make web-build` deben
+   pasar después de integrar los cambios del carril de los workers.
+3. No puede permanecer comportamiento duplicado del editor antiguo/nuevo fuera de un límite
+   intencional de adaptador.
+4. El resumen del PR debe enlazar esta matriz y listar la evidencia opcional de navegador/aprobación
+   por separado de la completitud de la implementación.

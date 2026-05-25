@@ -27,7 +27,14 @@ __all__ = [
 ]
 
 
-SUPPORTED_LOCALES: frozenset[str] = frozenset({"zh", "en"})
+SUPPORTED_LOCALES: frozenset[str] = frozenset({"zh", "en", "es"})
+
+# Locales sin directorio propio: comparten templates con el `fallback`.
+# El locale `es` reutiliza los prompts en inglés (mejor calidad en modelos de
+# imagen), pero el sistema lo trata como `es` para el resto del pipeline (copy
+# del usuario, copywriter, etc.). El cargador lee los JSON del fallback y
+# reestampa el campo `locale` al solicitado.
+_LOCALE_FALLBACK: dict[str, str] = {"es": "en"}
 
 
 class TemplateLoadError(ValueError):
@@ -38,7 +45,7 @@ class TemplateLoadError(ValueError):
 class Template:
     id: str
     name: str
-    locale: Literal["zh", "en"]
+    locale: Literal["zh", "en", "es"]
     prompt_template: dict[str, str]
     defaults: dict[str, str]
     variants: dict[str, dict[str, Any]]
@@ -47,17 +54,21 @@ class Template:
     supports_image_reference: bool
 
 
-def _templates_root(locale: Literal["zh", "en"]) -> Path:
-    return Path(__file__).parent / "templates" / locale
+def _templates_root(locale: Literal["zh", "en", "es"]) -> Path:
+    source = _LOCALE_FALLBACK.get(locale, locale)
+    return Path(__file__).parent / "templates" / source
 
 
-def _coerce_template(obj: object, locale: Literal["zh", "en"], path: Path) -> Template:
+def _coerce_template(
+    obj: object, locale: Literal["zh", "en", "es"], path: Path
+) -> Template:
     if not isinstance(obj, dict):
         raise TemplateLoadError(f"{path}: top-level must be a mapping")
     file_locale = obj.get("locale")
-    if file_locale != locale:
+    expected_source = _LOCALE_FALLBACK.get(locale, locale)
+    if file_locale != expected_source:
         raise TemplateLoadError(
-            f"{path}: locale field {file_locale!r} != expected {locale!r}"
+            f"{path}: locale field {file_locale!r} != expected {expected_source!r}"
         )
     tid = obj.get("id")
     if not isinstance(tid, str) or not tid:
@@ -105,17 +116,32 @@ def _coerce_template(obj: object, locale: Literal["zh", "en"], path: Path) -> Te
     )
 
 
-def _read_template_file(path: Path, locale: Literal["zh", "en"]) -> Template:
+def _read_template_file(path: Path, locale: Literal["zh", "en", "es"]) -> Template:
     raw = path.read_text(encoding="utf-8")
     try:
         obj = json.loads(raw)
     except json.JSONDecodeError as exc:
         raise TemplateLoadError(f"{path}: malformed JSON ({exc})") from exc
-    return _coerce_template(obj, locale, path)
+    tpl = _coerce_template(obj, locale, path)
+    # Si servimos un locale via fallback (p. ej. `es` lee de `en/`), reestampa
+    # el campo para que downstream sepa el locale lógico solicitado.
+    if tpl.locale != locale:
+        return Template(
+            id=tpl.id,
+            name=tpl.name,
+            locale=locale,
+            prompt_template=tpl.prompt_template,
+            defaults=tpl.defaults,
+            variants=tpl.variants,
+            category_tips=tpl.category_tips,
+            examples=tpl.examples,
+            supports_image_reference=tpl.supports_image_reference,
+        )
+    return tpl
 
 
 @lru_cache(maxsize=4)
-def _load_all(locale: Literal["zh", "en"]) -> tuple[Template, ...]:
+def _load_all(locale: Literal["zh", "en", "es"]) -> tuple[Template, ...]:
     """Eagerly load + cache every template for *locale*."""
     if locale not in SUPPORTED_LOCALES:
         raise ValueError(
@@ -130,12 +156,12 @@ def _load_all(locale: Literal["zh", "en"]) -> tuple[Template, ...]:
     return tuple(parsed)
 
 
-def list_templates(locale: Literal["zh", "en"]) -> tuple[Template, ...]:
+def list_templates(locale: Literal["zh", "en", "es"]) -> tuple[Template, ...]:
     """Return all templates for *locale*, ordered by filename prefix (01..25)."""
     return _load_all(locale)
 
 
-def load_template(template_id: str, *, locale: Literal["zh", "en"]) -> Template:
+def load_template(template_id: str, *, locale: Literal["zh", "en", "es"]) -> Template:
     """Return the template whose ``id`` field matches *template_id*."""
     for tpl in _load_all(locale):
         if tpl.id == template_id:

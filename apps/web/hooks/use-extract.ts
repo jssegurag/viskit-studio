@@ -18,7 +18,7 @@ function sellingPointText(value: unknown): string {
     const point = value as { title?: unknown; evidence?: unknown };
     const title = typeof point.title === 'string' ? point.title : '';
     const evidence = typeof point.evidence === 'string' ? point.evidence : '';
-    return [title, evidence].filter(Boolean).join('：') || JSON.stringify(value);
+    return [title, evidence].filter(Boolean).join(': ') || JSON.stringify(value);
   }
   return String(value ?? '');
 }
@@ -38,7 +38,7 @@ async function postExtract(args: ExtractArgs): Promise<InferredSpec> {
       const body = (await res.json()) as { detail?: unknown };
       detail = typeof body.detail === 'string' ? body.detail : '';
     } catch {}
-    throw new Error(detail || `提取接口失败（${res.status}）`);
+    throw new Error(detail || `Falló el endpoint de extracción (${res.status})`);
   }
   const body = (await res.json()) as InferredSpec;
   return {

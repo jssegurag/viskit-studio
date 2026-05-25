@@ -3,11 +3,12 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 
 /**
- * GET /api/kits?recent=true&limit=N response shape.
+ * Forma de respuesta de GET /api/kits?recent=true&limit=N.
  *
- * Inline-typed — OpenAPI schema regen runs LAST in the EPIC-7 verification
- * chain (`pnpm gen:api`), at which point callers can swap to the generated
- * `apiClient.GET('/api/kits')` without changing the component contract.
+ * Tipado inline — la regeneración del esquema OpenAPI corre al FINAL de la cadena
+ * de verificación del EPIC-7 (`pnpm gen:api`); en ese momento los llamadores
+ * pueden cambiar al `apiClient.GET('/api/kits')` generado sin alterar el contrato
+ * del componente.
  */
 export interface KitListItem {
   id: number;

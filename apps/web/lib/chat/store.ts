@@ -136,6 +136,31 @@ export const useChatStore = create<ChatState>((set) => ({
   },
 }));
 
+// Las data:-URL de imágenes pesan ~5 MB+ una vez en base64 y revientan la cuota
+// de sessionStorage de Chrome (~5 MB) al ser persistidas. Sustituirlas por un
+// marcador conserva la silueta del estado y evita que un setItem que falla
+// propague un QuotaExceededError hasta el handler de upload.
+const PERSIST_PLACEHOLDER_URL = '__persisted_image_omitted__';
+
+function isHeavyDataUrl(value: unknown): value is string {
+  return typeof value === 'string' && value.startsWith('data:') && value.length > 64 * 1024;
+}
+
+function stripHeavyDataUrls(snapshot: ChatDataState): ChatDataState {
+  return {
+    ...snapshot,
+    hero_image:
+      snapshot.hero_image && isHeavyDataUrl(snapshot.hero_image.url)
+        ? { ...snapshot.hero_image, url: PERSIST_PLACEHOLDER_URL }
+        : snapshot.hero_image,
+    messages: snapshot.messages.map((message) =>
+      message.type === 'image_ref' && isHeavyDataUrl(message.content)
+        ? { ...message, content: PERSIST_PLACEHOLDER_URL }
+        : message
+    ),
+  };
+}
+
 if (typeof window !== 'undefined') {
   (window as unknown as { __chatStore?: typeof useChatStore }).__chatStore = useChatStore;
   useChatStore.subscribe((state) => {
@@ -150,6 +175,18 @@ if (typeof window !== 'undefined') {
       kit_client_id: state.kit_client_id,
       active_job_id: state.active_job_id,
     };
-    window.sessionStorage.setItem(CHAT_DRAFT_STORAGE_KEY, JSON.stringify(snapshot));
+    try {
+      window.sessionStorage.setItem(CHAT_DRAFT_STORAGE_KEY, JSON.stringify(snapshot));
+    } catch {
+      // Reintento sin las data:-URLs gigantes.
+      try {
+        window.sessionStorage.setItem(
+          CHAT_DRAFT_STORAGE_KEY,
+          JSON.stringify(stripHeavyDataUrls(snapshot))
+        );
+      } catch (err) {
+        console.warn('[chat store] persist failed even after stripping images', err);
+      }
+    }
   });
 }

@@ -8,7 +8,7 @@ export interface Template {
   name_en: string | null;
   category: 'hero' | 'detail_m3' | 'lifestyle' | 'short_video' | 'amazon_hero';
   tags: string[];
-  locale: 'zh' | 'en';
+  locale: 'zh' | 'en' | 'es';
   description: string | null;
   thumbnail_url: string | null;
   source?: 'built_in' | 'custom';
@@ -29,7 +29,7 @@ export interface TemplateScheme {
   id: string;
   name: string;
   description: string | null;
-  locale: 'zh' | 'en';
+  locale: 'zh' | 'en' | 'es';
   source: 'built_in' | 'custom';
   editable: boolean;
   enabled: boolean;
@@ -59,7 +59,7 @@ export function useTemplates(): UseQueryResult<TemplatesSnapshot, Error> {
   });
 }
 
-export function useTemplateSchemes(locale: 'zh' | 'en'): UseQueryResult<TemplateScheme[], Error> {
+export function useTemplateSchemes(locale: 'zh' | 'en' | 'es'): UseQueryResult<TemplateScheme[], Error> {
   return useQuery<TemplateScheme[], Error>({
     queryKey: ['templates', 'schemes', locale],
     queryFn: async () => {

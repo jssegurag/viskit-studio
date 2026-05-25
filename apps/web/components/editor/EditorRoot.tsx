@@ -49,10 +49,10 @@ import { cn } from '@/lib/utils';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 
-// CanvasStage uses fabric.js which touches `document` at module init —
-// must be dynamically imported with ssr: false. The dynamic() typing in
-// Next 14 doesn't natively expose ref-forwarding even though the runtime
-// supports it (v13+), so we cast to a ForwardRef component shape.
+// CanvasStage usa fabric.js, que toca `document` en la inicialización del módulo —
+// debe importarse dinámicamente con ssr: false. La tipificación de dynamic() en
+// Next 14 no expone nativamente el ref-forwarding aunque el runtime sí lo
+// soporta (v13+), por lo que casteamos a una forma de componente ForwardRef.
 const CanvasStage = dynamic(
   () => import('@/components/editor/CanvasStage').then((m) => m.CanvasStage),
   {
@@ -112,7 +112,7 @@ export const EditorRoot = React.forwardRef<EditorRootHandle, EditorRootProps>(fu
   ref
 ) {
   const t = useTranslations('editor');
-  const locale = useLocale() as 'zh' | 'en';
+  const locale = useLocale() as 'zh' | 'en' | 'es';
   const router = useRouter();
   const enabledTools = React.useMemo(() => resolveEnabledTools(config), [config]);
   const enabledToolIds = React.useMemo(
@@ -222,7 +222,7 @@ export const EditorRoot = React.forwardRef<EditorRootHandle, EditorRootProps>(fu
     setSaveStatus('idle');
   }, []);
 
-  // Surface focused editor drivers only when the explicit editor test-hook flag is enabled.
+  // Exponer los drivers enfocados del editor solo cuando la flag explícita de editor test-hook esté habilitada.
   useEffect(() => {
     const hooks = getEditorTestHooks();
     if (!hooks) return;
@@ -230,9 +230,10 @@ export const EditorRoot = React.forwardRef<EditorRootHandle, EditorRootProps>(fu
     hooks.setActiveTool = setActiveTool;
   }, []);
 
-  // On inpaint success: snapshot the canvas to history and clear the mask
-  // affordance so the operator can draw a new region. The Inpaint button
-  // disables again until the next mask is committed (hasMask flips false).
+  // Al éxito del inpaint: tomar snapshot del canvas hacia el historial y limpiar la
+  // affordance de máscara para que el operador pueda dibujar una nueva región. El
+  // botón Inpaint vuelve a deshabilitarse hasta que se confirme la próxima máscara
+  // (hasMask vuelve a false).
   useEffect(() => {
     if (inpaint.status !== 'success') return;
     const editResultRef =
@@ -481,7 +482,7 @@ export const EditorRoot = React.forwardRef<EditorRootHandle, EditorRootProps>(fu
 
   return (
     <div className={cn('flex h-screen flex-col bg-surface-01 text-ink-primary', className)}>
-      {/* Top bar */}
+      {/* Barra superior */}
       <header className="flex items-center justify-between border-b border-border-subtle bg-surface-02 px-s-5 py-s-3">
         <span className="font-display text-ink-primary">{t('title')}</span>
         <div className="flex flex-wrap items-center justify-end gap-s-2 text-xs">
@@ -576,9 +577,9 @@ export const EditorRoot = React.forwardRef<EditorRootHandle, EditorRootProps>(fu
         </div>
       </header>
 
-      {/* Middle row: ToolRail + canvas area */}
+      {/* Fila central: ToolRail + área del canvas */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Tool rail */}
+        {/* Rail de herramientas */}
         <ToolRail
           activeTool={activeTool}
           onToolChange={setActiveTool}
@@ -592,7 +593,7 @@ export const EditorRoot = React.forwardRef<EditorRootHandle, EditorRootProps>(fu
           className="shrink-0 m-s-3"
         />
 
-        {/* Canvas region */}
+        {/* Región del canvas */}
         <div className="flex flex-1 items-center justify-center overflow-auto p-s-5">
           <div className="relative" style={{ width: CANVAS_WIDTH, height: CANVAS_HEIGHT }}>
             <CanvasStage
@@ -608,7 +609,7 @@ export const EditorRoot = React.forwardRef<EditorRootHandle, EditorRootProps>(fu
               onSelectionChange={handleSelectionChange}
               imageLoadErrorLabel={t('canvas.imageLoadError')}
             />
-            {/* TextLayerOverlay stacked absolute over canvas */}
+            {/* TextLayerOverlay apilado en posición absoluta sobre el canvas */}
             <TextLayerOverlay
               imageId={imageId}
               canvasWidth={CANVAS_WIDTH}
@@ -643,7 +644,7 @@ export const EditorRoot = React.forwardRef<EditorRootHandle, EditorRootProps>(fu
         </div>
       </div>
 
-      {/* Bottom: history timeline */}
+      {/* Inferior: línea de tiempo del historial */}
       <div className="m-s-3">
         <HistoryTimeline />
       </div>

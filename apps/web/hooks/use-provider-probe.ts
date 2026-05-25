@@ -3,16 +3,16 @@
 import { type UseMutationResult, useMutation } from '@tanstack/react-query';
 
 /**
- * POST /api/providers/probe — probe an un-registered candidate endpoint so
- * the user can pick a model from the dropdown without typing.
+ * POST /api/providers/probe — sondea un endpoint candidato no registrado para
+ * que el usuario pueda elegir un modelo del dropdown sin escribir.
  *
- * Backend never raises: 200 always; ``ok=false`` carries an ``error`` string.
+ * El backend nunca arroja: siempre 200; ``ok=false`` lleva una cadena ``error``.
  */
 export interface ProbeRequest {
   protocol: 'openai_compatible' | 'anthropic_compatible' | 'image_generation';
   base_url: string;
-  // Pass either an env-var name OR an inline key; the backend rejects
-  // requests where neither is provided.
+  // Pasar ya sea un nombre de env-var O una clave inline; el backend rechaza
+  // las solicitudes donde no se proporciona ninguno.
   api_key_env?: string;
   api_key?: string;
   adapter?: string;

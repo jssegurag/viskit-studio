@@ -5,12 +5,12 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import * as React from 'react';
 
 function makeClient(): QueryClient {
-  // Architect-recommended split: queries do not retry by default so that
-  // fetch errors surface to the UI on the first attempt (the previous
-  // global `retry: 1` was masking real 5xx signals — useTemplates and
-  // useVaultAssets each had to opt out locally). Mutations still retry
-  // once because they're typically user-triggered and one extra attempt
-  // smooths over transient network blips without distorting semantics.
+  // División recomendada por el arquitecto: las queries no reintentan por defecto para
+  // que los errores de fetch afloren a la UI en el primer intento (el anterior
+  // `retry: 1` global enmascaraba señales reales de 5xx — useTemplates y
+  // useVaultAssets debían optar por no usarlo localmente). Las mutaciones aún
+  // reintentan una vez porque suelen disparadas por el usuario y un intento
+  // extra suaviza fluctuaciones transitorias de red sin distorsionar la semántica.
   return new QueryClient({
     defaultOptions: {
       queries: {
@@ -26,9 +26,9 @@ function makeClient(): QueryClient {
 }
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
-  // useState lazy initializer keeps one client per React tree mount (and
-  // survives Strict Mode's double-mount). One client per mount is what
-  // TanStack recommends for Next.js App Router.
+  // El inicializador lazy de useState mantiene un único cliente por montaje del árbol
+  // de React (y sobrevive al doble montaje de Strict Mode). Un cliente por montaje
+  // es lo que TanStack recomienda para el App Router de Next.js.
   const [client] = React.useState(makeClient);
   return (
     <QueryClientProvider client={client}>

@@ -11,11 +11,12 @@ import {
 } from '@/components/ui/dialog';
 
 /**
- * EPIC-9 SharedDrawerShell — visual chrome shared by Vault & Catalog drawers.
+ * EPIC-9 SharedDrawerShell — chrome visual compartido por los drawers de Vault y Catalog.
  *
- * Wraps the right-side variant of {@link DialogContent} added in
- * ADR-EPIC9-001.  Consumers own title + body; the shell owns animation, focus
- * trap (Radix Dialog default), ESC + backdrop close, and a sticky header.
+ * Envuelve la variante right-side de {@link DialogContent} agregada en
+ * ADR-EPIC9-001. Los consumidores son dueños del título y el body; el shell
+ * es dueño de la animación, focus trap (default de Radix Dialog), cierre por
+ * ESC + backdrop, y un header sticky.
  */
 export interface SharedDrawerShellProps {
   open: boolean;
@@ -24,7 +25,7 @@ export interface SharedDrawerShellProps {
   description?: React.ReactNode;
   children: React.ReactNode;
   testId?: string;
-  /** ARIA label for the dialog root when ``title`` is not a plain string. */
+  /** Etiqueta ARIA para la raíz del dialog cuando ``title`` no es una cadena plana. */
   ariaLabel?: string;
 }
 

@@ -26,8 +26,9 @@ const ID_LABEL: Record<OnboardingCTAId, string> = {
 };
 
 /**
- * Onboarding CTA card.  When `disabled`, renders as an `aria-disabled`
- * span-button with a tooltip hint (used for sample-kit fixture missing).
+ * Tarjeta CTA de onboarding. Cuando está `disabled`, se renderiza como un
+ * span-button `aria-disabled` con un hint en tooltip (usado cuando falta
+ * el fixture del sample-kit).
  */
 export function OnboardingCTA({
   id,

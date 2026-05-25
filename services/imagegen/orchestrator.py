@@ -1,26 +1,27 @@
-"""EPIC-4B kit orchestrator — concurrent fan-out + routing snapshot + SSE bus.
+"""Orchestrator de kits EPIC-4B — fan-out concurrente + snapshot de routing + bus SSE.
 
-Replaces EPIC-4A's sequential :func:`services.imagegen.single_gen.generate_kit`
-loop with an async orchestrator that:
+Reemplaza el loop secuencial de EPIC-4A
+:func:`services.imagegen.single_gen.generate_kit` con un orchestrator async que:
 
-* Captures a :class:`RoutingSnapshot` per ADR-011 v2 (env-var **names** only;
-  never plaintext secrets) at enqueue time.
-* Always invokes :func:`services.copywriter.compliance.preflight.run_preflight`
-  before any image-gen call (ADR-005 v2 — no skipped path).
-* Builds 14 prompts via the EPIC-4B prompt_builder + per-kit
-  :class:`services.imagegen.campaign_lock.CampaignLock`.
-* Runs the 14 image jobs in slot order (H1-H5, then M1-M9) so progress is
-  streamed one image at a time.
-* Resolves the API key from ``os.environ`` at worker task-start (ERR-PROV-003
-  on missing or empty).
-* Retries any image whose color-lock fails ONCE; on second failure marks the
-  image (and the kit) ``needs_review``.
-* Publishes per-image status events to a :class:`KitEventBus` consumed by the
-  SSE channel ``/api/kits/{kit_id}/events`` (US-4B.5).
+* Captura una :class:`RoutingSnapshot` según ADR-011 v2 (solo **nombres** de
+  env-var; nunca secretos en texto plano) en el momento del enqueue.
+* Siempre invoca
+  :func:`services.copywriter.compliance.preflight.run_preflight` antes de
+  cualquier llamada de image-gen (ADR-005 v2 — sin camino salteado).
+* Construye 14 prompts vía el prompt_builder de EPIC-4B + un
+  :class:`services.imagegen.campaign_lock.CampaignLock` por kit.
+* Ejecuta los 14 jobs de imagen en orden de slot (H1-H5, luego M1-M9) para
+  que el progreso se streamee una imagen a la vez.
+* Resuelve la clave de API desde ``os.environ`` al inicio de la tarea del
+  worker (ERR-PROV-003 si falta o está vacía).
+* Reintenta UNA vez cualquier imagen cuyo color-lock falle; al segundo fallo
+  marca la imagen (y el kit) como ``needs_review``.
+* Publica eventos de estado por imagen a un :class:`KitEventBus` que
+  consume el canal SSE ``/api/kits/{kit_id}/events`` (US-4B.5).
 
-The cost-event ``role`` and ``provider_model`` fields are sourced from the
-JobPayload + snapshot binding (NOT hard-coded), resolving the EPIC-4A
-architect nit N4.
+Los campos ``role`` y ``provider_model`` del cost-event se obtienen del
+JobPayload + binding del snapshot (NO hardcodeados), resolviendo el nit N4
+del review de arquitectura de EPIC-4A.
 """
 
 from __future__ import annotations
@@ -84,24 +85,25 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-# Same secret-shape regex as services.providers.registry._SECRET_PATTERN —
-# duplicated here so capture_snapshot can defence-in-depth check independently.
+# Mismo regex de forma de secreto que services.providers.registry._SECRET_PATTERN —
+# duplicado aquí para que capture_snapshot pueda hacer defensa en profundidad
+# de manera independiente.
 _SECRET_PATTERN = re.compile(r"^(sk-|sk_|pk-|xoxb-|AKIA)[A-Za-z0-9_-]{20,}$")
 
-# AC #1 floor: ≥12/14 color-locked images for a kit to count as
-# brand-color-locked at the kit level (kit-done SSE event).
+# Piso del AC #1: ≥12/14 imágenes con color-lock para que un kit cuente
+# como brand-color-locked a nivel de kit (evento SSE kit-done).
 _BRAND_COLOR_LOCKED_FLOOR = 12
 _MAX_EVENT_QUEUE_SIZE = 100
 
 
 # ---------------------------------------------------------------------------
-# Typed snapshot + job dataclasses
+# Dataclasses tipadas de snapshot + job
 # ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
 class ProviderBinding:
-    """One row of a :class:`RoutingSnapshot` — env-var NAMES only, no secrets."""
+    """Una fila de un :class:`RoutingSnapshot` — solo NOMBRES de env-var, sin secretos."""
 
     protocol: Literal["openai_compatible", "anthropic_compatible", "image_generation"]
     base_url: str
@@ -112,7 +114,7 @@ class ProviderBinding:
 
 @dataclass(frozen=True, slots=True)
 class RoutingSnapshot:
-    """Frozen routing state captured at enqueue time (ADR-011)."""
+    """Estado de routing congelado, capturado en el momento del enqueue (ADR-011)."""
 
     providers: dict[str, ProviderBinding]
 
@@ -147,11 +149,12 @@ class JobOutcome:
 class OrchestratorResult:
     kit_id: str
     png_paths: tuple[Path, ...]
-    # Id-keyed mapping (H1..H5, M1..M9 → Path or None for failed slots).
-    # ``png_paths`` is the packed, non-NULL projection of this map (no gap-fill);
-    # consumers that persist into slot-bound tables MUST iterate this dict
-    # instead of slicing png_paths, so that a failed mid-batch image doesn't
-    # shift downstream slot bindings (see EPIC-8 Phase 2.1 code review).
+    # Mapping indexado por id (H1..H5, M1..M9 → Path o None para slots fallidos).
+    # ``png_paths`` es la proyección compacta, no-NULL de este mapa (sin
+    # relleno de huecos); los consumidores que persisten en tablas ligadas a
+    # slot DEBEN iterar este dict en lugar de cortar png_paths, para que una
+    # imagen fallida en medio del batch no desplace los bindings de slot
+    # downstream (ver code review de Fase 2.1 de EPIC-8).
     image_paths_by_id: dict[str, Path | None]
     compliance_path: Path
     cost_path: Path
@@ -164,10 +167,11 @@ class OrchestratorResult:
 
 @dataclass(frozen=True, slots=True)
 class PlannedGenerationInputs:
-    """Execution inputs for a confirmed variable-output plan.
+    """Inputs de ejecución para un plan de salidas variables confirmado.
 
-    ``job_id`` is the durable generation-job identity. ``kit_id`` is optional
-    and only used when a plan output writes to existing kit slots.
+    ``job_id`` es la identidad durable del job de generación. ``kit_id`` es
+    opcional y solo se usa cuando una salida del plan escribe a slots de
+    kit existentes.
     """
 
     job_id: str
@@ -176,7 +180,7 @@ class PlannedGenerationInputs:
     brand_color_hex: str
     style_prompt: str
     output_dir: Path
-    locale: Literal["zh", "en"]
+    locale: Literal["zh", "en", "es"]
     kit_id: str | None = None
     template_by_output_id: dict[str, Template] | None = None
     template_snapshot: dict[str, Any] | None = None
@@ -197,31 +201,31 @@ class PlannedOrchestratorResult:
     template_snapshot: dict[str, Any] | None = None
 
 
-# ``(binding, role) -> adapter_instance`` — adapter must satisfy the ImageGen
-# Protocol from :mod:`services.providers.base`.
+# ``(binding, role) -> adapter_instance`` — el adapter debe satisfacer el
+# Protocol ImageGen de :mod:`services.providers.base`.
 AdapterFactory = Callable[[ProviderBinding, str], Any]
 StopChecker = Callable[[], bool]
 
 
 # ---------------------------------------------------------------------------
-# Snapshot capture + env-var resolution
+# Captura del snapshot + resolución de env-var
 # ---------------------------------------------------------------------------
 
 
 def capture_snapshot(registry: Any, *, cap: int = 4) -> RoutingSnapshot:
-    """Capture a typed :class:`RoutingSnapshot` from a live registry.
+    """Captura una :class:`RoutingSnapshot` tipada desde un registry vivo.
 
-    Defence-in-depth: every value is regex-checked against the secret-shape
-    pattern; a hit raises ``ERR-PROV-002 secret_in_snapshot``.
+    Defensa en profundidad: cada valor es chequeado por regex contra el
+    patrón de forma de secreto; un hit lanza ``ERR-PROV-002 secret_in_snapshot``.
     """
     raw = registry.snapshot()
     providers: dict[str, ProviderBinding] = {}
     for role, entry in raw.get("providers", {}).items():
         protocol = entry.get("protocol")
         if protocol not in {"openai_compatible", "anthropic_compatible", "image_generation"}:
-            # ERR-PROV-002 covers snapshot-shape integrity (peer to the
-            # secret-leak check below); ERR-PROV-003 is reserved for
-            # env-var-missing-at-worker per ADR-011 v2.
+            # ERR-PROV-002 cubre la integridad de la forma del snapshot
+            # (par con el chequeo de leak de secretos de abajo); ERR-PROV-003
+            # está reservado para env-var-missing-at-worker según ADR-011 v2.
             raise ProviderConfigError(
                 "ERR-PROV-002",
                 f"unknown protocol {protocol!r} for role {role!r}",
@@ -248,12 +252,13 @@ def capture_snapshot(registry: Any, *, cap: int = 4) -> RoutingSnapshot:
 
 
 def resolve_api_key(snapshot: RoutingSnapshot, role: str) -> str:
-    """Read the API key from os.environ at worker task-start time.
+    """Lee la clave de API desde os.environ al inicio de la tarea del worker.
 
     Raises:
-        ProviderConfigError ``ERR-PROV-003``: when the env var is unset OR
-            empty-string. Message contains the env-var NAME only — never any
-            secret value (defence-in-depth).
+        ProviderConfigError ``ERR-PROV-003``: cuando la variable de entorno
+            no está seteada O es cadena vacía. El mensaje contiene solo el
+            NOMBRE de la env-var — nunca ningún valor de secreto (defensa
+            en profundidad).
     """
     binding = snapshot.providers.get(role)
     if binding is None:
@@ -270,13 +275,14 @@ def resolve_api_key(snapshot: RoutingSnapshot, role: str) -> str:
 
 
 def default_adapter_factory(registry: Any) -> AdapterFactory:
-    """Default factory: pull the adapter from a live registry by role.
+    """Factory por defecto: obtiene el adapter desde un registry vivo por rol.
 
-    The env-var-missing-at-worker check (ADR-011 v2) is owned by
-    :func:`_run_one_image_with_retry` so this factory stays focused on
-    adapter resolution.  For tests, callers supply their own factory that
-    returns Fake adapters keyed by ``binding.model`` so snapshot vs
-    current-registry behaviour can be exercised without real network.
+    El chequeo de env-var-missing-at-worker (ADR-011 v2) lo posee
+    :func:`_run_one_image_with_retry` para que esta factory se quede
+    enfocada en la resolución del adapter. Para tests, los callers proveen
+    su propia factory que retorna adapters Fake indexados por
+    ``binding.model``, para que el comportamiento snapshot vs registry
+    actual se pueda ejercitar sin red real.
     """
 
     def _factory(binding: ProviderBinding, role: str) -> Any:
@@ -286,12 +292,12 @@ def default_adapter_factory(registry: Any) -> AdapterFactory:
 
 
 # ---------------------------------------------------------------------------
-# Per-provider in-flight counter
+# Contador en vuelo por provider
 # ---------------------------------------------------------------------------
 
 
 class _ConcurrencyCounter:
-    """Thread-safe in-flight counter to surface max-concurrent-observed."""
+    """Contador en vuelo thread-safe para exponer max-concurrent-observed."""
 
     def __init__(self) -> None:
         self._in_flight = 0
@@ -315,17 +321,18 @@ class _ConcurrencyCounter:
 
 
 # ---------------------------------------------------------------------------
-# Kit event bus (used by SSE route — US-4B.5)
+# Event bus de kits (usado por la ruta SSE — US-4B.5)
 # ---------------------------------------------------------------------------
 
 
 class KitEventBus:
-    """In-process per-kit event queue backing the SSE channel.
+    """Cola in-process de eventos por kit que respalda el canal SSE.
 
-    Subscribers join late-but-still-receive-historical-events behaviour is
-    OUT OF SCOPE — the bus delivers a live tail.  When a kit completes, the
-    publisher calls :meth:`close` to send a sentinel that terminates the
-    subscriber's async iteration.
+    El comportamiento de que un suscriptor que se une tarde igualmente
+    reciba eventos históricos está FUERA DE ALCANCE — el bus entrega la
+    cola viva. Cuando un kit completa, el publisher llama :meth:`close`
+    para enviar un sentinela que termina la iteración async del
+    suscriptor.
     """
 
     _CLOSE_SENTINEL: dict[str, Any] = {"__sentinel__": True}
@@ -391,7 +398,7 @@ class KitEventBus:
 
 
 # ---------------------------------------------------------------------------
-# Cost-event helpers
+# Utilidades de cost-event
 # ---------------------------------------------------------------------------
 
 
@@ -410,7 +417,7 @@ def _build_cost_event(
     color_lock: ColorLockResult,
     cost_usd: float,
 ) -> dict[str, Any]:
-    """Cost-event row sourced from JobPayload + snapshot binding."""
+    """Fila de cost-event obtenida desde JobPayload + binding del snapshot."""
     return {
         "image_id": image_id,
         "kit_id": kit_id,
@@ -479,7 +486,7 @@ def _build_env_var_cost_event(
 
 
 # ---------------------------------------------------------------------------
-# Per-image worker (with retry-once)
+# Worker por imagen (con retry-once)
 # ---------------------------------------------------------------------------
 
 
@@ -507,10 +514,10 @@ def _call_generate(
     kit_id: str,
     on_partial_image: Any | None = None,
 ) -> Any:
-    """Sync helper used by ``asyncio.to_thread`` so the kwargs are explicit.
+    """Helper sync usado por ``asyncio.to_thread`` para que los kwargs sean explícitos.
 
-    Threads ``image_id`` + ``kit_id`` through to the adapter as kwargs;
-    real adapters ignore unknown kwargs (the Protocol allows ``**kwargs``).
+    Pasa ``image_id`` + ``kit_id`` al adapter como kwargs; los adapters
+    reales ignoran kwargs desconocidos (el Protocol permite ``**kwargs``).
     """
     return adapter.generate(
         prompt,
@@ -550,7 +557,8 @@ async def _run_one_image_with_retry(
 ) -> JobOutcome:
     binding = payload.snapshot.providers[payload.role]
 
-    # ADR-011 v2 worker-time env-var resolution check (fails fast).
+    # Chequeo de resolución de env-var en tiempo de worker ADR-011 v2
+    # (falla rápido).
     try:
         resolve_api_key(payload.snapshot, payload.role)
     except ProviderConfigError as exc:
@@ -584,7 +592,7 @@ async def _run_one_image_with_retry(
             ),
         )
 
-    # Real factory call returns the adapter for this binding.
+    # La llamada real a la factory retorna el adapter para este binding.
     adapter = adapter_factory(binding, payload.role)
     output_path = _output_path_for_payload(output_dir, payload)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -697,9 +705,9 @@ async def _run_one_image_with_retry(
             f"for image_id={payload.image_id!r}"
         )
     needs_review = color_lock.status != "ok"
-    # Terminal status: ok → color_locked; anything else (after retry
-    # exhaustion) → needs_review. Intermediate out_of_tolerance / error
-    # statuses don't reach the terminal event because retry absorbs them.
+    # Estado terminal: ok → color_locked; cualquier otro (tras agotar
+    # retries) → needs_review. Los estados intermedios out_of_tolerance /
+    # error no llegan al evento terminal porque el retry los absorbe.
     status_event: str = "color_locked" if not needs_review else "needs_review"
 
     await _publish(

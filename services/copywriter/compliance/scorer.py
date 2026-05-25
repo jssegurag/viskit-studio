@@ -1,28 +1,29 @@
-"""Rule-based compliance scorer.
+"""Scorer de compliance basado en reglas.
 
-Scans a text body against the per-locale ruleset loaded by
-:func:`services.copywriter.compliance.rules_loader.load_ruleset` and emits a
-:class:`ScoreResult` with a 0-100 score, an ordered tuple of violations, and
-an ``advisory`` flag.
+Escanea un cuerpo de texto contra el ruleset por locale cargado por
+:func:`services.copywriter.compliance.rules_loader.load_ruleset` y emite un
+:class:`ScoreResult` con un score 0-100, una tupla ordenada de violaciones
+y una flag ``advisory``.
 
-Behaviour highlights
---------------------
-* **Score arithmetic** — start at 100; subtract 5 per ``hard_block``, 3 per
-  ``warning``, 1 per ``advisory``.  Clamped to ``[0, 100]``.
-* **ADR-009 en downgrade (defence-in-depth)** — when the loaded ruleset is in
-  ``advisory_mode`` (``en.yaml`` carries ``mode: warning-only``), any rule
-  whose data-file severity slipped through as ``hard_block`` is downgraded to
-  ``warning`` at scoring time *and* ``ScoreResult.advisory`` is set to
-  ``True``.  This matches the spec's "en violations never produce
-  severity=hard_block" invariant even if the data file is later mutated.
+Aspectos destacados de comportamiento
+-------------------------------------
+* **Aritmética del score** — arranca en 100; resta 5 por ``hard_block``, 3
+  por ``warning``, 1 por ``advisory``. Acotado a ``[0, 100]``.
+* **Degrado en para ADR-009 (defensa en profundidad)** — cuando el ruleset
+  cargado está en ``advisory_mode`` (``en.yaml`` lleva ``mode:
+  warning-only``), cualquier regla cuya severity en el archivo de datos haya
+  pasado como ``hard_block`` se degrada a ``warning`` en tiempo de scoring
+  *y* ``ScoreResult.advisory`` se setea a ``True``. Esto cumple el
+  invariante de la spec "las violaciones en nunca producen
+  severity=hard_block" incluso si el archivo de datos se muta después.
 
-Public surface
---------------
-* :class:`Violation` — one detected rule hit.
-* :class:`ScoreResult` — score + violations + advisory + locale.
-* :func:`score_text` — score a single string under a locale-bound ruleset.
-* :func:`score_spec` — score a mapping of ``{section: text}`` and propagate
-  the section name into each violation's ``location``.
+Superficie pública
+------------------
+* :class:`Violation` — un hit de regla detectado.
+* :class:`ScoreResult` — score + violaciones + advisory + locale.
+* :func:`score_text` — puntúa un único string bajo un ruleset ligado al locale.
+* :func:`score_spec` — puntúa un mapping ``{section: text}`` y propaga el
+  nombre de la sección al ``location`` de cada violación.
 """
 
 from __future__ import annotations
@@ -45,13 +46,13 @@ __all__ = [
 
 Severity = Literal["hard_block", "warning", "advisory"]
 
-# Score penalties — see module docstring.
+# Penalizaciones del score — ver docstring del módulo.
 _PENALTY: dict[str, int] = {"hard_block": 5, "warning": 3, "advisory": 1}
 
 
 @dataclass(frozen=True, slots=True)
 class Violation:
-    """One detected rule hit."""
+    """Un hit de regla detectado."""
 
     rule_id: str
     severity: Severity
@@ -62,7 +63,7 @@ class Violation:
 
 @dataclass(frozen=True, slots=True)
 class ScoreResult:
-    """Aggregated compliance scoring output."""
+    """Salida agregada del scoring de compliance."""
 
     score: int
     violations: tuple[Violation, ...]
@@ -71,17 +72,17 @@ class ScoreResult:
 
 
 def _maybe_downgrade(severity: Severity, advisory_mode: bool) -> Severity:
-    """Downgrade hard_block → warning for advisory-mode rulesets (ADR-009)."""
+    """Degrada hard_block → warning para rulesets en advisory-mode (ADR-009)."""
     if advisory_mode and severity == "hard_block":
         return "warning"
     return severity
 
 
 def _scan(text: str, ruleset: Ruleset, location: str) -> list[Violation]:
-    """Return one Violation per forbidden-term occurrence in *text*.
+    """Retorna una Violation por ocurrencia de forbidden-term en *text*.
 
-    Each forbidden term yields at most one Violation per text body (we only
-    care that the rule fired, not how many times).
+    Cada término prohibido produce a lo sumo una Violation por cuerpo de
+    texto (solo nos importa que la regla disparó, no cuántas veces).
     """
     if not text:
         return []
@@ -108,11 +109,12 @@ def _compute_score(violations: list[Violation] | tuple[Violation, ...]) -> int:
 def _score_with_ruleset(
     text: str, ruleset: Ruleset, *, location: str = "unknown"
 ) -> ScoreResult:
-    """Internal entry point — scores against an already-loaded ruleset.
+    """Punto de entrada interno — puntúa contra un ruleset ya cargado.
 
-    Exposed for tests that need to inject a synthetic ruleset (e.g. to verify
-    the advisory-mode hard_block downgrade fires even if the bundled en.yaml
-    is later edited to remove all hard_block entries).
+    Expuesto para tests que necesitan inyectar un ruleset sintético (ej.
+    para verificar que el degrado de hard_block en advisory-mode dispara
+    incluso si el en.yaml empaquetado se edita luego para quitar todas las
+    entradas hard_block).
     """
     violations = _scan(text, ruleset, location)
     return ScoreResult(
@@ -126,10 +128,10 @@ def _score_with_ruleset(
 def score_text(
     text: str,
     *,
-    locale: Literal["zh", "en"],
+    locale: Literal["zh", "en", "es"],
     location: str = "unknown",
 ) -> ScoreResult:
-    """Score a single text body under the locale-bound ruleset."""
+    """Puntúa un único cuerpo de texto bajo el ruleset ligado al locale."""
     ruleset = load_ruleset(locale)
     return _score_with_ruleset(text, ruleset, location=location)
 
@@ -137,13 +139,13 @@ def score_text(
 def score_spec(
     spec_sections: Mapping[str, str],
     *,
-    locale: Literal["zh", "en"],
+    locale: Literal["zh", "en", "es"],
 ) -> ScoreResult:
-    """Score a mapping of ``{section_name: section_text}``.
+    """Puntúa un mapping ``{section_name: section_text}``.
 
-    Each violation's ``location`` is set to the section name it came from.
-    The aggregate score uses the same penalty arithmetic as :func:`score_text`,
-    summed across every section.
+    El ``location`` de cada violación se setea al nombre de la sección de la
+    que provino. El score agregado usa la misma aritmética de penalización
+    que :func:`score_text`, sumada a lo largo de todas las secciones.
     """
     ruleset = load_ruleset(locale)
     all_violations: list[Violation] = []
@@ -157,6 +159,7 @@ def score_spec(
     )
 
 
-# ``_score_with_ruleset`` and ``_PENALTY`` are exported under leading-underscore
-# names so the test module can verify the advisory-mode downgrade independently
-# of the bundled en.yaml (which legitimately ships with zero hard_block entries).
+# ``_score_with_ruleset`` y ``_PENALTY`` se exportan bajo nombres con guión
+# bajo inicial para que el módulo de tests pueda verificar el degrado de
+# advisory-mode independientemente del en.yaml empaquetado (que
+# legítimamente se distribuye con cero entradas hard_block).

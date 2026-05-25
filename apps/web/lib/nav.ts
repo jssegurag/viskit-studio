@@ -20,9 +20,9 @@ export interface NavItem {
 }
 
 /**
- * Single source of truth for sidebar navigation. EPIC-6 enables only
- * Dashboard; the other 8 items render as `aria-disabled` with a tooltip
- * pointing at the EPIC that will land them.
+ * Fuente única de verdad para la navegación de la sidebar. EPIC-6 habilita
+ * solo Dashboard; los otros 8 items se renderizan como `aria-disabled` con
+ * un tooltip apuntando al EPIC que los hará aterrizar.
  */
 export const SIDEBAR_NAV_ITEMS: readonly NavItem[] = [
   {

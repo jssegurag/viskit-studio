@@ -1,13 +1,14 @@
-"""Provider-management routes — endpoints, health, summary.
+"""Rutas de gestión de providers — endpoints, salud, resumen.
 
-* ``POST /api/providers/endpoints/{role}`` creates a structured provider role.
-* ``GET /api/providers/health`` snapshots the current registry binding state.
-* ``GET /api/providers/summary`` summarises the on-disk ``config.yaml``.
+* ``POST /api/providers/endpoints/{role}`` crea un rol de provider estructurado.
+* ``GET /api/providers/health`` toma una snapshot del estado de bindings del
+  registry actual.
+* ``GET /api/providers/summary`` resume el ``config.yaml`` en disco.
 
-All three routes resolve the config path at request-time via the
-``CONFIG_PATH`` environment variable (defaulting to ``data/config.yaml``,
-matching the startup path in ``apps.api.main``) so tests can monkeypatch
-without re-importing.
+Las tres rutas resuelven la ruta de config en tiempo de request vía la
+variable de entorno ``CONFIG_PATH`` (por defecto ``data/config.yaml``,
+coincidiendo con el path de arranque en ``apps.api.main``) para que los tests
+puedan monkeypatchearla sin reimportar.
 """
 
 from __future__ import annotations
@@ -40,7 +41,7 @@ ProviderProtocol = Literal["openai_compatible", "anthropic_compatible", "image_g
 
 
 # ---------------------------------------------------------------------------
-# Request / response models
+# Modelos de request / response
 # ---------------------------------------------------------------------------
 
 
@@ -56,9 +57,9 @@ class SaveEndpointsResponse(BaseModel):
 
 
 def _reboot_or_warn(req: Request, path: Path) -> tuple[bool, str | None]:
-    """Try to re-boot the registry from *path*; on failure leave the prior
-    registry in place and return a warning string the route can surface in
-    the response so the UI can toast it.
+    """Intenta re-arrancar el registry desde *path*; ante fallo deja el
+    registry anterior en su lugar y retorna una cadena de warning que la ruta
+    puede exponer en la respuesta para que la UI la muestre como toast.
     """
     try:
         req.app.state.registry = boot_registry(path)
@@ -115,24 +116,26 @@ class UpdateEndpointRequest(BaseModel):
     base_url: str
     model: str
     name: str
-    # When non-empty, the secret is re-saved and a fresh env-var name is
-    # derived.  When empty/omitted, the existing api_key_env on disk is
-    # preserved so the operator can edit URL/model without re-pasting keys.
+    # Cuando es no-vacío, el secreto se re-guarda y se deriva un nuevo nombre
+    # de variable de entorno. Cuando está vacío/omitido, se preserva el
+    # api_key_env existente en disco para que el operador pueda editar
+    # URL/modelo sin tener que volver a pegar claves.
     api_key: str | None = None
     adapter: str | None = None
 
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Utilidades
 # ---------------------------------------------------------------------------
 
 
 def _config_path() -> Path:
-    """Resolve the active config path at request time.
+    """Resuelve la ruta de configuración activa en tiempo de request.
 
-    Default matches ``apps.api.main`` so the routes write to the same file
-    the registry was booted from.  ``config.yaml.example`` is read-only
-    documentation and must never be mutated by request handlers.
+    El default coincide con ``apps.api.main`` para que las rutas escriban en
+    el mismo archivo desde el que arrancó el registry. ``config.yaml.example``
+    es documentación de solo lectura y nunca debe ser mutada por handlers de
+    request.
     """
     return Path(os.environ.get("CONFIG_PATH", "data/config.yaml"))
 
@@ -148,7 +151,7 @@ def _load_config_dict(path: Path) -> dict[str, Any]:
 def _normalise_base_url_for_storage(
     protocol: ProviderProtocol, base_url: str, adapter: str | None = None
 ) -> str:
-    """Store provider roots; adapters add API-version path segments."""
+    """Guarda raíces del provider; los adapters agregan segmentos de versión de API al path."""
     base = base_url.strip().rstrip("/")
     lower = base.lower()
     if protocol in {"openai_compatible", "anthropic_compatible"} and lower.endswith("/v1"):
@@ -187,7 +190,7 @@ def _ensure_role_protocol_allowed(role: str, protocol: ProviderProtocol) -> None
 
 @router.post("/endpoints", response_model=SaveEndpointsResponse)
 def save_endpoints(payload: SaveEndpointsRequest, req: Request) -> SaveEndpointsResponse:
-    """Save the new config YAML body.  ADR-010 v2 lock+checksum semantics."""
+    """Guarda el nuevo cuerpo YAML de configuración. Semántica ADR-010 v2 de lock+checksum."""
     path = _config_path()
     try:
         new_sha, _status = config_io.write(
@@ -215,10 +218,10 @@ def save_endpoints(payload: SaveEndpointsRequest, req: Request) -> SaveEndpoints
             status_code=409,
             detail={"code": exc.error_code, "current_yaml": current_yaml},
         ) from exc
-    # Re-boot registry from the new YAML so /health and the Sankey reflect
-    # the change without a server restart.  If the new YAML is malformed or
-    # missing a required role, leave the prior registry in place and surface
-    # the warning so the UI can toast it.
+    # Re-arranca el registry desde el nuevo YAML para que /health y el Sankey
+    # reflejen el cambio sin reiniciar el servidor. Si el nuevo YAML está
+    # malformado o le falta un rol requerido, deja en su lugar el registry
+    # anterior y expone el warning para que la UI lo muestre como toast.
     rebooted, warning = _reboot_or_warn(req, path)
     return SaveEndpointsResponse(
         new_sha256=new_sha, registry_rebooted=rebooted, warning=warning
@@ -232,7 +235,7 @@ def save_endpoints(payload: SaveEndpointsRequest, req: Request) -> SaveEndpoints
 
 @router.get("/endpoints/{role}", response_model=EndpointStanza)
 def get_endpoint(role: str) -> EndpointStanza:
-    """Return the structured stanza for *role* so the UI can prefill the edit modal."""
+    """Retorna la stanza estructurada para *role* para que la UI pueda prellenar el modal de edición."""
     path = _config_path()
     data = _load_config_dict(path)
     providers = data.get("providers") or {}
@@ -250,11 +253,12 @@ def get_endpoint(role: str) -> EndpointStanza:
 
 @router.get("/endpoints/{role}/secret", response_model=EndpointSecretResponse)
 def get_endpoint_secret(role: str) -> EndpointSecretResponse:
-    """Return the locally saved secret for *role*.
+    """Retorna el secreto guardado localmente para *role*.
 
-    Only keys saved through ``data/secrets.json`` are revealable.  If the
-    endpoint is backed by a shell/environment variable, the UI can still probe
-    it via ``api_key_env`` but the plaintext value is not exposed here.
+    Solo se pueden revelar las claves guardadas a través de ``data/secrets.json``.
+    Si el endpoint está respaldado por una variable de entorno/shell, la UI
+    todavía puede sondearlo vía ``api_key_env``, pero el valor en texto plano
+    no se expone aquí.
     """
     path = _config_path()
     data = _load_config_dict(path)
@@ -275,7 +279,7 @@ def get_endpoint_secret(role: str) -> EndpointSecretResponse:
 def create_endpoint(
     role: str, payload: CreateEndpointRequest, req: Request
 ) -> SaveEndpointsResponse:
-    """Create a single role stanza without exposing YAML editing to the UI."""
+    """Crea la stanza de un solo rol sin exponer la edición de YAML a la UI."""
     api_key = payload.api_key.strip()
     if not api_key:
         raise HTTPException(status_code=400, detail="api_key is required")
@@ -328,13 +332,13 @@ def create_endpoint(
 def update_endpoint(
     role: str, payload: UpdateEndpointRequest, req: Request
 ) -> SaveEndpointsResponse:
-    """Replace a single role's stanza.
+    """Reemplaza la stanza de un solo rol.
 
-    ``api_key`` semantics: ``None``, empty string, and whitespace-only all
-    mean "preserve the existing env-var binding on disk".  Any other value
-    is persisted to the secrets store and the YAML's ``api_key_env`` is
-    rewritten to the derived env name.  To explicitly unbind, DELETE the
-    role and re-POST.
+    Semántica de ``api_key``: ``None``, cadena vacía y solo espacios significan
+    "preservar el binding de env-var existente en disco". Cualquier otro
+    valor se persiste en el almacén de secretos y se reescribe el
+    ``api_key_env`` del YAML al nombre de env derivado. Para desvincular
+    explícitamente, DELETE el rol y vuelve a hacer POST.
     """
     path = _config_path()
     content, current_sha = config_io.read(path)
@@ -386,11 +390,12 @@ def update_endpoint(
 
 @router.delete("/endpoints/{role}", response_model=SaveEndpointsResponse)
 def delete_endpoint(role: str, req: Request) -> SaveEndpointsResponse:
-    """Remove a role's stanza from config.yaml and re-boot the registry.
+    """Quita la stanza de un rol de config.yaml y re-arranca el registry.
 
-    Read-modify-write under the same lock+checksum protocol as POST.  Missing
-    role → 404.  Required roles (``REQUIRED_ROLES``) → 409; deleting them
-    would crash the next startup with ERR-PROV-001.  Use PUT to swap settings.
+    Read-modify-write bajo el mismo protocolo de lock+checksum que POST. Rol
+    inexistente → 404. Roles requeridos (``REQUIRED_ROLES``) → 409; borrarlos
+    haría que el próximo startup crashee con ERR-PROV-001. Usa PUT para
+    cambiar configuraciones.
     """
     if role in REQUIRED_ROLES:
         raise HTTPException(
@@ -435,11 +440,12 @@ _KNOWN_ROLES: tuple[str, ...] = (
 
 @router.get("/health", response_model=list[ProviderHealthRow])
 def get_provider_health(req: Request) -> list[ProviderHealthRow]:
-    """Per-role health snapshot derived from ``app.state.registry``.
+    """Snapshot de salud por rol derivado de ``app.state.registry``.
 
-    Latency probes are not yet implemented (status/latency_ms stubbed to
-    None).  When a known role has no binding, the row carries the role
-    name in ``unbound`` so the frontend can render the warning chip.
+    Las probes de latencia aún no están implementadas (status/latency_ms en
+    None). Cuando un rol conocido no tiene binding, la fila lleva el nombre
+    del rol en ``unbound`` para que el frontend pueda renderizar el chip de
+    warning.
     """
     registry = getattr(req.app.state, "registry", None)
     snap_providers: dict[str, Any] = {}
@@ -500,10 +506,10 @@ class ProviderProbeResponse(BaseModel):
 class ProbeCandidateRequest(BaseModel):
     protocol: ProviderProtocol
     base_url: str
-    # Either: an env-var name to read (api_key_env), OR an inline key (api_key).
-    # Inline keys are used for one-shot probes from the Add-Endpoint modal so
-    # the user doesn't have to manage env vars; they are never persisted by
-    # this endpoint.
+    # O bien: un nombre de variable de entorno a leer (api_key_env), o una
+    # clave inline (api_key). Las claves inline se usan para probes one-shot
+    # desde el modal de Add-Endpoint, para que el usuario no tenga que
+    # gestionar env vars; nunca se persisten desde este endpoint.
     api_key_env: str | None = None
     api_key: str | None = None
     adapter: str | None = None
@@ -536,11 +542,12 @@ def list_provider_models(
     req: Request,
     role: str | None = Query(default=None),
 ) -> ProviderProbeResponse:
-    """Probe registry-bound adapter model catalogs.
+    """Sondea los catálogos de modelos de los adapters bindeados en el registry.
 
-    Each adapter hits its own ``/models`` endpoint (OpenAI: ``{base_url}/models``,
-    Anthropic: ``{base_url}/v1/models``). Passing ``?role=llm`` probes just one
-    role so the UI can test a row without waiting for every configured backend.
+    Cada adapter golpea su propio endpoint ``/models`` (OpenAI:
+    ``{base_url}/models``, Anthropic: ``{base_url}/v1/models``). Pasar
+    ``?role=llm`` sondea un solo rol para que la UI pueda probar una fila
+    sin esperar por cada backend configurado.
     """
     roles = (role,) if role else _KNOWN_ROLES
     registry = getattr(req.app.state, "registry", None)
@@ -593,15 +600,16 @@ def list_provider_models(
 
 @router.post("/probe", response_model=ProbeCandidateResponse)
 def probe_candidate(payload: ProbeCandidateRequest) -> ProbeCandidateResponse:
-    """Probe a candidate (un-registered) endpoint and return its model catalog.
+    """Sondea un endpoint candidato (no registrado) y retorna su catálogo de modelos.
 
-    Accepts either an existing ``api_key_env`` name (looked up via
-    ``os.environ``) or an inline ``api_key`` (used directly for the probe but
-    never persisted).  The inline path lets the AddEndpointModal probe a
-    freshly-pasted key before the operator commits to saving it.
+    Acepta o bien un nombre ``api_key_env`` existente (que se lee vía
+    ``os.environ``) o un ``api_key`` inline (usado directamente para el probe
+    pero nunca persistido). El camino inline permite que el AddEndpointModal
+    sondee una clave recién pegada antes de que el operador se comprometa a
+    guardarla.
 
-    Adapter contract: ``probe()`` never raises — failures surface as
-    ``ok=False`` with an ``error`` string.
+    Contrato del adapter: ``probe()`` nunca lanza — las fallas aparecen como
+    ``ok=False`` con un string ``error``.
     """
     if payload.api_key is None and not payload.api_key_env:
         raise HTTPException(
@@ -631,8 +639,9 @@ def probe_candidate(payload: ProbeCandidateRequest) -> ProbeCandidateResponse:
         if payload.protocol == "openai_compatible"
         else AnthropicCompatibleAdapter
     )
-    # Pass the inline key directly to the adapter (no env mutation), so
-    # concurrent probe requests can't race on a shared process-global slot.
+    # Pasa la clave inline directamente al adapter (sin mutar el env), para
+    # que requests de probe concurrentes no puedan correrse una carrera
+    # sobre un slot global del proceso compartido.
     adapter = cls(
         base_url=payload.base_url,
         api_key_env=payload.api_key_env or "INLINE",
@@ -651,12 +660,13 @@ def probe_candidate(payload: ProbeCandidateRequest) -> ProbeCandidateResponse:
 
 @router.post("/secrets", response_model=StoreSecretResponse)
 def store_secret(payload: StoreSecretRequest) -> StoreSecretResponse:
-    """Persist an API key to the gitignored secrets store + inject into env.
+    """Persiste una clave de API en el almacén de secretos ignorado por git y la inyecta en el env.
 
-    Derives a deterministic env-var name from ``role`` + ``name`` so the
-    operator never has to invent one.  The plaintext key lives only in
-    ``data/secrets.json`` (gitignored); ``config.yaml`` continues to store
-    only the env-var name per ADR-011.
+    Deriva un nombre de variable de entorno determinístico a partir de
+    ``role`` + ``name`` para que el operador nunca tenga que inventar uno.
+    La clave en texto plano vive solo en ``data/secrets.json`` (gitignored);
+    ``config.yaml`` sigue almacenando solo el nombre de la variable de
+    entorno conforme a ADR-011.
     """
     env_name = secrets_store.derive_env_name(role=payload.role, name=payload.name)
     secrets_store.put(env_name, payload.api_key)
@@ -670,12 +680,13 @@ def store_secret(payload: StoreSecretRequest) -> StoreSecretResponse:
 
 @router.get("/config-state", response_model=ConfigStateResponse)
 def get_config_state() -> ConfigStateResponse:
-    """Return the on-disk YAML body and its SHA-256 checksum.
+    """Retorna el cuerpo YAML en disco y su checksum SHA-256.
 
-    Kept for legacy/admin tools that need an explicit config-body save path.
-    Bootstrapping the live config file is a lifespan concern
-    (``apps.api.main._bootstrap_config_if_missing``), so this route is
-    side-effect-free; if the file truly doesn't exist, 404.
+    Se mantiene para herramientas legadas/admin que necesitan una ruta
+    explícita para guardar el cuerpo de la config. Bootstrappear el archivo
+    de config en vivo es una preocupación del lifespan
+    (``apps.api.main._bootstrap_config_if_missing``), así que esta ruta es
+    libre de efectos secundarios; si el archivo realmente no existe, 404.
     """
     path = _config_path()
     if not path.exists():
@@ -691,7 +702,7 @@ def get_config_state() -> ConfigStateResponse:
 
 @router.get("/summary", response_model=ProvidersSummaryResponse)
 def get_provider_summary() -> ProvidersSummaryResponse:
-    """Summary of the on-disk ``config.yaml``."""
+    """Resumen del ``config.yaml`` en disco."""
     path = _config_path()
     data = _load_config_dict(path)
     providers = data.get("providers", {}) or {}
@@ -719,8 +730,9 @@ def get_provider_summary() -> ProvidersSummaryResponse:
     )
 
 
-# Re-export Response so static analysers don't drop the unused import that
-# downstream tests may rely on if they extend this module.
+# Re-exporta Response para que los analizadores estáticos no descarten el
+# import no utilizado del que pueden depender tests downstream si extienden
+# este módulo.
 __all__ = [
     "router",
     "ProviderHealthRow",

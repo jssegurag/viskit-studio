@@ -25,14 +25,14 @@ export interface GenerationJobPreviewProps {
 }
 
 function statusLabel(status: string | null | undefined): string {
-  if (!status) return '等待确认';
-  if (status === 'queued' || status === 'pending' || status === 'planned') return '排队中';
-  if (status === 'running') return '生成中';
-  if (status === 'stopping') return '停止中';
-  if (status === 'stopped' || status === 'cancelled') return '已停止';
-  if (status === 'partial') return '部分完成';
-  if (status === 'failed' || status === 'needs_review') return '待处理';
-  if (status === 'succeeded' || status === 'success' || status === 'ready') return '完成';
+  if (!status) return 'Esperando confirmación';
+  if (status === 'queued' || status === 'pending' || status === 'planned') return 'En cola';
+  if (status === 'running') return 'Generando';
+  if (status === 'stopping') return 'Deteniendo';
+  if (status === 'stopped' || status === 'cancelled') return 'Detenido';
+  if (status === 'partial') return 'Parcialmente completo';
+  if (status === 'failed' || status === 'needs_review') return 'Por revisar';
+  if (status === 'succeeded' || status === 'success' || status === 'ready') return 'Listo';
   return status;
 }
 
@@ -108,12 +108,12 @@ export function GenerationJobPreview({
         <div className="flex items-start justify-between gap-s-3">
           <div>
             <h2 className="font-mono text-xs uppercase tracking-wider text-ink-faint">
-              生成任务预览
+              Vista previa de la tarea de generación
             </h2>
             <p className="mt-s-1 text-sm text-ink-secondary">
               {job
                 ? `Job ${job.job_id} · ${statusLabel(job.status)}`
-                : '确认输出计划后开始后台生成'}
+                : 'Confirma el plan de salida para iniciar la generación en segundo plano'}
             </p>
           </div>
           {isActive ? (
@@ -129,7 +129,7 @@ export function GenerationJobPreview({
                   : 'border-border-subtle text-ink-faint'
               )}
             >
-              {isStopPending ? '停止中…' : '停止后续输出'}
+              {isStopPending ? 'Deteniendo…' : 'Detener salidas restantes'}
             </button>
           ) : null}
         </div>
@@ -171,7 +171,7 @@ export function GenerationJobPreview({
       ) : (
         <section className="grid gap-s-3 sm:grid-cols-2">
           <div className="rounded-xl border border-dashed border-border-subtle bg-surface-01 p-s-4 text-sm text-ink-faint">
-            上传商品图并确认输出计划后，这里会显示生成进度、下载和编辑入口。
+            Sube la imagen del producto y confirma el plan de salida; aquí verás el progreso, descargas y accesos para editar.
           </div>
         </section>
       )}
@@ -194,9 +194,9 @@ function PlanPlaceholderTile({
           <p className="text-sm font-medium text-ink-primary">{item.title}</p>
           <p className="mt-1 text-xs text-ink-muted">
             {item.destination_type === 'kit_slot'
-              ? `套包槽位 ${item.slot_id || '待选'}`
-              : '独立资产'}
-            · {item.aspect_ratio || '自适应'} · 待确认
+              ? `Slot del kit ${item.slot_id || 'por elegir'}`
+              : 'Recurso independiente'}
+            · {item.aspect_ratio || 'Adaptable'} · Por confirmar
           </p>
         </div>
         <span className="rounded-input bg-surface-03 px-s-2 py-1 font-mono text-[10px] uppercase text-ink-faint">
@@ -260,8 +260,8 @@ function OutputTile({
           <p className="text-sm font-medium text-ink-primary">{title || output.title}</p>
           <p className="mt-1 text-xs text-ink-muted">
             {output.destination_type === 'kit_slot'
-              ? `套包槽位 ${output.slot_id || '未指定'}`
-              : '独立资产'}
+              ? `Slot del kit ${output.slot_id || 'sin asignar'}`
+              : 'Recurso independiente'}
             · {aspectRatio || output.aspect_ratio || output.output_kind}
           </p>
         </div>
@@ -283,7 +283,7 @@ function OutputTile({
                 : 'pointer-events-none border-border-subtle text-ink-faint opacity-50'
             )}
           >
-            下载
+            Descargar
           </a>
           <Link
             data-testid={`generation-output-edit-${output.output_id}`}
@@ -297,7 +297,7 @@ function OutputTile({
                 : 'pointer-events-none border-border-subtle text-ink-faint opacity-50'
             )}
           >
-            编辑
+            Editar
           </Link>
         </div>
       </div>

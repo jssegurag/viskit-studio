@@ -18,9 +18,9 @@ interface ConflictEventDetail {
 }
 
 /**
- * Providers page — endpoint table + Add modal + conflict dialog. Listens for
- * `'provider-conflict'` window events dispatched by `AddEndpointModal` on 409
- * and opens the resolution dialog.
+ * Página de Providers — tabla de endpoints + modal Add + diálogo de conflicto.
+ * Escucha los eventos de ventana `'provider-conflict'` despachados por
+ * `AddEndpointModal` en un 409 y abre el diálogo de resolución.
  */
 export default function ProvidersPage() {
   const t = useTranslations('providers');
@@ -73,7 +73,7 @@ export default function ProvidersPage() {
                 variant="default"
                 size="sm"
                 aria-label={t('add_endpoint_button')}
-                title={canAddEndpoint ? undefined : '核心角色都已绑定；要替换请点击表格里的编辑。'}
+                title={canAddEndpoint ? undefined : 'Todos los roles principales ya están vinculados; para reemplazar uno, usa Editar en la tabla.'}
                 disabled={!canAddEndpoint}
                 onClick={() => setModalOpen(true)}
               >

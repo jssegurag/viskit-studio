@@ -1,20 +1,20 @@
-"""GET /api/onboarding/needed — Critic OD-5 predicate.
+"""GET /api/onboarding/needed — predicado Critic OD-5.
 
-Returns ``{needs_onboarding: bool}`` derived from the v2 predicate::
+Retorna ``{needs_onboarding: bool}`` derivado del predicado v2::
 
     EXISTS (SELECT 1 FROM users
             WHERE password_hash IS NOT NULL AND length(password_hash) > 0)
 
-When the predicate is TRUE (a real-hash user exists), onboarding is NOT
-needed.  When FALSE (no users OR every users.password_hash row is NULL/empty),
-onboarding is needed.
+Cuando el predicado es TRUE (existe un usuario con hash real), NO se necesita
+onboarding. Cuando es FALSE (no hay usuarios, o todas las filas de
+users.password_hash son NULL/vacías), sí se necesita onboarding.
 
-Partial-row edge case: the ``users.password_hash`` column carries a
-``CHECK (length(password_hash) > 0)`` constraint plus ``NOT NULL``, so the
-"row exists with NULL hash" branch is DB-impossible in production.  The SQL
-predicate is still defensive against both NULL and empty-string values for
-forensic robustness (and for tests that bypass the application layer to
-insert rows via direct connection).
+Caso borde de fila parcial: la columna ``users.password_hash`` lleva las
+restricciones ``CHECK (length(password_hash) > 0)`` y ``NOT NULL``, por lo
+que la rama "existe una fila con hash NULL" es imposible a nivel de BD en
+producción. El predicado SQL es defensivo igualmente ante valores NULL y
+cadenas vacías por robustez forense (y por tests que se saltan la capa de
+aplicación e insertan filas vía conexión directa).
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ class OnboardingNeededResponse(BaseModel):
 def get_onboarding_needed(
     session: Annotated[Session, Depends(get_session)],
 ) -> OnboardingNeededResponse:
-    """Return whether onboarding is needed for this workspace."""
+    """Retorna si se necesita onboarding para este workspace."""
     row = session.execute(
         text(
             "SELECT EXISTS (SELECT 1 FROM users"

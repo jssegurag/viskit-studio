@@ -1,8 +1,9 @@
 /**
- * Shared types for the EPIC-5 Text-touchup Editor.
+ * Tipos compartidos para el editor de retoque de texto del EPIC-5.
  *
- * The command-pattern history model stores a serialized fabric snapshot
- * with each operation and caps stack growth at the call site.
+ * El modelo de historial estilo command-pattern almacena un snapshot serializado
+ * de fabric con cada operación y limita el crecimiento del stack en el sitio
+ * de llamada.
  */
 export type OpType = 'edit_text' | 'move_layer' | 'inpaint' | 'revert';
 
@@ -22,16 +23,16 @@ export interface Command {
   id: string;
   op_type: OpType;
   payload: unknown;
-  /** `fabric.toJSON(['customProps'])` result, stringified. */
+  /** Resultado de `fabric.toJSON(['customProps'])` serializado a string. */
   snapshot_json: string;
-  /** Wall-clock timestamp in milliseconds since epoch. */
+  /** Timestamp de reloj en milisegundos desde epoch. */
   ts: number;
 }
 
 /**
- * Canvas-coordinate inpaint mask. Shape mirrors `InpaintRequest.mask_box`
- * in `apps/web/hooks/use-inpaint.ts` — same field names so the box can be
- * passed straight through to the backend.
+ * Máscara de inpaint en coordenadas del canvas. La forma refleja `InpaintRequest.mask_box`
+ * en `apps/web/hooks/use-inpaint.ts` — mismos nombres de campo para que la caja
+ * pueda pasarse directamente al backend.
  */
 export interface MaskBox {
   x: number;
@@ -41,46 +42,46 @@ export interface MaskBox {
 }
 
 /**
- * Imperative handle exposed by `CanvasStage` via `React.forwardRef`. Lets
- * the mask UI in `EditorRoot` drive fabric.js without subscribing to a
- * re-render on every fabric event.
+ * Handle imperativo expuesto por `CanvasStage` vía `React.forwardRef`. Permite
+ * que la UI de máscara en `EditorRoot` controle fabric.js sin suscribirse a un
+ * re-render en cada evento de fabric.
  */
 export interface CanvasStageHandle {
-  /** Focus the fabric.Text at the given OCR-box index. No-op if absent. */
+  /** Enfoca el fabric.Text en el índice de caja OCR dado. No hace nada si no existe. */
   selectByOcrIndex: (index: number) => void;
-  /** Create or focus an editable text layer from an OCR box. */
+  /** Crea o enfoca una capa de texto editable a partir de una caja OCR. */
   upsertTextLayerFromOcr: (
     index: number,
     box: { x: number; y: number; w: number; h: number; text: string }
   ) => void;
-  /** Create an editable user text layer, optionally at a canvas coordinate. */
+  /** Crea una capa de texto editable de usuario, opcionalmente en una coordenada del canvas. */
   addTextLayer: (point?: { x: number; y: number }) => void;
-  /** Remove the live mask rectangle (called on inpaint success / mask reset). */
+  /** Elimina el rectángulo de máscara activo (se llama al éxito del inpaint o al resetear la máscara). */
   clearMaskRect: () => void;
-  /** Apply editor history and restore the matching fabric snapshot. */
+  /** Aplica el historial del editor y restaura el snapshot de fabric correspondiente. */
   undo: () => void;
-  /** Re-apply the next editor history snapshot. */
+  /** Re-aplica el siguiente snapshot del historial del editor. */
   redo: () => void;
-  /** Select a Fabric-backed editor layer by stable layer id. */
+  /** Selecciona una capa del editor respaldada por Fabric usando su id estable. */
   selectLayerById: (layerId: string) => void;
-  /** Toggle a Fabric-backed editor layer's visibility. */
+  /** Alterna la visibilidad de una capa del editor respaldada por Fabric. */
   setLayerVisibility: (layerId: string, visible: boolean) => void;
-  /** Toggle a Fabric-backed editor layer's lock/selectability. */
+  /** Alterna el bloqueo/seleccionabilidad de una capa respaldada por Fabric. */
   setLayerLocked: (layerId: string, locked: boolean) => void;
-  /** Move a Fabric-backed layer up/down in the stack. */
+  /** Mueve una capa respaldada por Fabric arriba/abajo en el stack. */
   moveLayer: (layerId: string, direction: 'up' | 'down') => void;
-  /** Delete a Fabric-backed layer. Base image is intentionally not deletable. */
+  /** Elimina una capa respaldada por Fabric. La imagen base intencionalmente no es eliminable. */
   deleteLayer: (layerId: string) => void;
-  /** Set a Fabric-backed layer opacity, clamped to 0..1 by the caller. */
+  /** Establece la opacidad de una capa respaldada por Fabric, acotada a 0..1 por el llamador. */
   setLayerOpacity: (layerId: string, opacity: number) => void;
-  /** Export the current canvas as a PNG data URL for explicit save. */
+  /** Exporta el canvas actual como data URL PNG para guardado explícito. */
   exportPngDataUrl: () => string | null;
-  /** Export the current canvas as a raster data URL for downloads. */
+  /** Exporta el canvas actual como data URL raster para descargas. */
   exportImageDataUrl: (options?: {
     format?: 'png' | 'jpeg' | 'webp';
     quality?: number;
   }) => string | null;
-  /** Build a versioned editor document from the current Fabric-backed layer state. */
+  /** Construye un documento de editor versionado desde el estado actual de capas respaldadas por Fabric. */
   exportEditorDocument: (input: {
     id?: string;
     imageId: string;
@@ -90,12 +91,12 @@ export interface CanvasStageHandle {
     activeToolId: string;
     enabledToolGroups: string[];
   }) => import('@/lib/editor/document').ViskitEditorDocument | null;
-  /** Load a versioned editor document into the Fabric canvas. */
+  /** Carga un documento de editor versionado dentro del canvas de Fabric. */
   loadEditorDocument: (
     document: import('@/lib/editor/document').ViskitEditorDocument
   ) => Promise<void>;
-  /** Export the current Fabric snapshot for production history checkpoints. */
+  /** Exporta el snapshot actual de Fabric para checkpoints del historial de producción. */
   exportFabricSnapshot: () => unknown | null;
-  /** Count of fabric objects on the canvas (mask + text layers). For tests. */
+  /** Cantidad de objetos fabric en el canvas (máscara + capas de texto). Para pruebas. */
   getObjectCount: () => number;
 }

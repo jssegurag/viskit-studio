@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * use-chat-flow — orchestrates the full image → extract → confirm → spec → generate → redirect
- * pipeline for /new-kit chat UI (Phase D).
+ * use-chat-flow — orquesta el pipeline completo imagen → extract → confirm → spec → generate → redirect
+ * para la UI de chat de /new-kit (Fase D).
  *
- * Design constraints:
- *  - R10: chat-store MUST NOT open a second EventSource. Progress arrives via onProgress
- *    callback fanned out from the single useGenerateKit SSE consumer.
- *  - Polish Queue #1: onStart guard refuses to proceed when brand/category confidence < threshold.
- *  - MessageInput stays presentational; all async orchestration lives here.
+ * Restricciones de diseño:
+ *  - R10: chat-store NO DEBE abrir un segundo EventSource. El progreso llega vía el callback onProgress
+ *    distribuido desde el único consumidor SSE de useGenerateKit.
+ *  - Polish Queue #1: la guarda de onStart rechaza continuar cuando la confianza de brand/category < umbral.
+ *  - MessageInput se mantiene presentacional; toda la orquestación asíncrona vive aquí.
  */
 
 import { useLocale } from 'next-intl';
@@ -82,10 +82,10 @@ function buildSellingPoints(inferred: InferredSpec, userPrompt: string | null): 
   const defaultPoint =
     [inferenceText(inferred.brand), inferenceText(inferred.category), promptText]
       .filter(Boolean)
-      .join(' ') || '商品基础展示';
+      .join(' ') || 'Presentación básica del producto';
   return (pointTexts.length > 0 ? pointTexts : [defaultPoint]).filter(Boolean).map((point) => ({
     title: point,
-    evidence: promptText ? `${point}；用户提示：${promptText}` : point,
+    evidence: promptText ? `${point}; indicación del usuario: ${promptText}` : point,
     priority: 'high' as const,
   }));
 }
@@ -122,11 +122,11 @@ async function prepareImagePayload(imageUrl: string, fallbackMime: string) {
 
   const response = await fetch(imageUrl);
   if (!response.ok) {
-    throw new Error(`图片读取失败 (${response.status})`);
+    throw new Error(`Error al leer la imagen (${response.status})`);
   }
   const blob = await response.blob();
   if (!blob.type.startsWith('image/')) {
-    throw new Error('图片读取失败：返回内容不是图片');
+    throw new Error('Error al leer la imagen: el contenido devuelto no es una imagen');
   }
   return {
     imageUrl: await blobToDataUrl(blob),
@@ -140,13 +140,15 @@ type HandleImageDropOptions = {
 };
 
 // ---------------------------------------------------------------------------
-// Image drop → extract
+// Imagen soltada → extract
 // ---------------------------------------------------------------------------
 
-/** Call when user drops/pastes an image (and optionally provides a description).
- *  Appends messages, fires /extract, sets inferred_spec + confirmation_mode. */
+/** Se invoca cuando el usuario suelta/pega una imagen (y opcionalmente da una descripción).
+ *  Agrega mensajes, dispara /extract, establece inferred_spec + confirmation_mode. */
 export function useChatImageFlow() {
-  const locale = useLocale() as 'zh' | 'en';
+  const uiLocale = useLocale();
+  const locale: 'zh' | 'en' | 'es' =
+    uiLocale === 'zh' ? 'zh' : uiLocale === 'es' ? 'es' : 'en';
   const kitClientId = useChatStore((s) => s.kit_client_id);
   const appendMessage = useChatStore((s) => s.appendMessage);
   const updateMessage = useChatStore((s) => s.updateMessage);
@@ -171,7 +173,7 @@ export function useChatImageFlow() {
       description?: string,
       options: HandleImageDropOptions = {}
     ) => {
-      // 1. Persist hero image and optional prompt in store
+      // 1. Persistir la imagen principal y el prompt opcional en el store
       const userPrompt = description?.trim() || null;
       const existingSourceImage = options.sourceImage ?? null;
       setHeroImage({ url: imageUrl, mime });
@@ -180,24 +182,24 @@ export function useChatImageFlow() {
       setOutputPlan(null);
       setActiveJobId(null);
 
-      // 2. Append user image bubble
+      // 2. Agregar la burbuja con la imagen del usuario
       if (options.appendImageMessage !== false) {
         appendMessage({ role: 'user', type: 'image_ref', content: imageUrl });
       }
 
-      // 3. Append user text bubble if description was provided
+      // 3. Agregar la burbuja de texto del usuario si se proporcionó descripción
       if (userPrompt) {
         appendMessage({ role: 'user', type: 'text', content: userPrompt });
       }
 
-      // 4. Append AI "推断中…" placeholder
+      // 4. Agregar el placeholder de IA "推断中…"
       const pendingMessageId = appendMessage({
         role: 'ai',
         type: 'text',
-        content: '正在推断商品信息…',
+        content: 'Infiriendo la información del producto…',
       });
 
-      // 5. Persist source image, then fire /extract and /generation/plan.
+      // 5. Persistir la imagen fuente, luego disparar /extract y /generation/plan.
       try {
         const imagePayload = await prepareImagePayload(imageUrl, mime);
         const sourceImage =
@@ -216,10 +218,10 @@ export function useChatImageFlow() {
           })
         );
 
-        // 6a. Persist inferred spec
+        // 6a. Persistir el spec inferido
         setInferredSpec(inferred);
 
-        // 6b. Set initial confirmation mode based on required-field confidence
+        // 6b. Definir el modo de confirmación inicial según la confianza de los campos requeridos
         const hasLowConf =
           inferenceConfidence(inferred.brand) < LOW_CONF_THRESHOLD ||
           inferenceConfidence(inferred.category) < LOW_CONF_THRESHOLD ||
@@ -228,7 +230,7 @@ export function useChatImageFlow() {
         setConfirmationMode(hasLowConf ? 'asking' : 'minimal');
 
         updateMessage(pendingMessageId, {
-          content: '商品信息已推断，正在生成可确认的输出计划…',
+          content: 'Información del producto inferida, generando el plan de salida para confirmar…',
         });
         const outputPlan = await createPlan({
           kit_client_id: kitClientId,
@@ -239,14 +241,14 @@ export function useChatImageFlow() {
         });
         setOutputPlan(outputPlan);
 
-        // 6c. Append AI card message — MessageList renders ConfirmationCard for this type
-        updateMessage(pendingMessageId, { content: '推断完成，请确认商品信息和输出计划。' });
+        // 6c. Agregar el mensaje de tarjeta de IA — MessageList renderiza ConfirmationCard para este tipo
+        updateMessage(pendingMessageId, { content: 'Inferencia completa. Confirma la información del producto y el plan de salida.' });
         appendMessage({ role: 'ai', type: 'card', content: 'confirmation-card' });
       } catch (err) {
-        // 6d. On failure: append error bubble; flow stays recoverable (user can re-drop)
+        // 6d. En caso de fallo: agrega burbuja de error; el flujo queda recuperable (el usuario puede volver a soltar)
         const msg = err instanceof Error ? err.message : String(err);
         updateMessage(pendingMessageId, {
-          content: `推断失败：${msg}。请重新上传图片。`,
+          content: `La inferencia falló: ${msg}. Vuelve a subir la imagen.`,
         });
       }
     },
@@ -291,7 +293,7 @@ export function useChatImageFlow() {
         appendMessage({
           role: 'ai',
           type: 'text',
-          content: `图片保存失败：${msg}。请重新上传图片。`,
+          content: `No se pudo guardar la imagen: ${msg}. Vuelve a subir la imagen.`,
         });
       }
     },
@@ -320,13 +322,15 @@ export function useChatImageFlow() {
 // "开始生成" → spec → generate → redirect (D3)
 // ---------------------------------------------------------------------------
 
-/** Returns a handleStart callback to pass into ConfirmationCard.onStart.
- *  Chains /spec → /generate → router.push('/kits/{db_kit_id}').
+/** Devuelve un callback handleStart para pasar a ConfirmationCard.onStart.
+ *  Encadena /spec → /generate → router.push('/kits/{db_kit_id}').
  *
- *  onProgress fan-out (Polish Queue #4): progress events are forwarded to chat via
- *  the GenerateParams.onProgress callback — NOT via a second EventSource (R10). */
+ *  Distribución de onProgress (Polish Queue #4): los eventos de progreso se reenvían al chat vía
+ *  el callback GenerateParams.onProgress — NO mediante un segundo EventSource (R10). */
 export function useChatStartFlow(onProgress?: (event: ProgressEvent) => void) {
-  const locale = useLocale();
+  const uiLocale = useLocale();
+  const locale: 'zh' | 'en' | 'es' =
+    uiLocale === 'zh' ? 'zh' : uiLocale === 'es' ? 'es' : 'en';
   const kitClientId = useChatStore((s) => s.kit_client_id);
   const sourceImage = useChatStore((s) => s.source_image);
   const outputPlan = useChatStore((s) => s.output_plan);
@@ -364,7 +368,7 @@ export function useChatStartFlow(onProgress?: (event: ProgressEvent) => void) {
         appendMessage({
           role: 'ai',
           type: 'text',
-          content: '请先填写品牌和品类后再开始生成。',
+          content: 'Primero completa la marca y la categoría antes de iniciar la generación.',
         });
         return;
       }
@@ -375,14 +379,14 @@ export function useChatStartFlow(onProgress?: (event: ProgressEvent) => void) {
         appendMessage({
           role: 'ai',
           type: 'text',
-          content: '请先保存源图并确认至少一个输出计划后再开始生成。',
+          content: 'Primero guarda la imagen fuente y confirma al menos un plan de salida antes de iniciar la generación.',
         });
         return;
       }
 
-      // Build SkuMetaIn payload (sku/name are optional — server fills defaults per HIGH-3)
+      // Construir el payload de SkuMetaIn (sku/name son opcionales — el servidor completa valores por defecto según HIGH-3)
       const skuMeta: KitSkuMetaPayload = {
-        sku: '', // server will synthesize KIT-{ts} when empty string / null coerced server-side
+        sku: '', // el servidor sintetiza KIT-{ts} cuando la cadena vacía / null se coacciona en el servidor
         name: inferenceText(normalizedInferred.name),
         brand,
         category,
@@ -394,18 +398,18 @@ export function useChatStartFlow(onProgress?: (event: ProgressEvent) => void) {
       const promptText = userPrompt?.trim();
       const sellingPoints = buildSellingPoints(normalizedInferred, userPrompt);
 
-      // Append AI progress placeholder
-      appendMessage({ role: 'ai', type: 'text', content: '输出计划已确认，正在整理生成说明…' });
+      // Agregar el placeholder de progreso de IA
+      appendMessage({ role: 'ai', type: 'text', content: 'Plan de salida confirmado, preparando las instrucciones de generación…' });
 
       try {
-        // Step 1: /spec. If the user already ran the LLM brief rewrite and did
-        // not edit after it, reuse that response so the visible brief feeds the
-        // exact downstream generation payload.
+        // Paso 1: /spec. Si el usuario ya ejecutó la reescritura del brief con LLM y no
+        // editó después, reusar esa respuesta para que el brief visible alimente el
+        // payload exacto de generación corriente abajo.
         const specResp =
           rewrittenSpec ??
           (await createSpec({
             kit_id: kitClientId,
-            locale: locale as 'zh' | 'en',
+            locale: locale as 'zh' | 'en' | 'es',
             sku_meta: skuMeta,
             selling_points: sellingPoints,
           }));
@@ -414,13 +418,13 @@ export function useChatStartFlow(onProgress?: (event: ProgressEvent) => void) {
           role: 'ai',
           type: 'text',
           content: rewrittenSpec
-            ? `已使用改写后的生成说明，正在创建后台生成任务（${enabledItems.length} 个输出）…`
-            : `生成说明已准备好，正在创建后台生成任务（${enabledItems.length} 个输出）…`,
+            ? `Usando las instrucciones reescritas. Creando la tarea de generación en segundo plano (${enabledItems.length} salidas)…`
+            : `Instrucciones de generación listas. Creando la tarea de generación en segundo plano (${enabledItems.length} salidas)…`,
         });
 
-        // Step 2: create durable generation job. Job progress is observed through
-        // GET/SSE by useGenerationJob; unmounting this component only closes the
-        // subscription and does not cancel backend work.
+        // Paso 2: crear el job de generación durable. El progreso del job se observa por
+        // GET/SSE a través de useGenerationJob; desmontar este componente solo cierra la
+        // suscripción y no cancela el trabajo del backend.
         const progressMessages = new Map<string, string>();
         const selectedPlan: GenerationPlan = {
           ...plan,
@@ -435,12 +439,12 @@ export function useChatStartFlow(onProgress?: (event: ProgressEvent) => void) {
           .filter(Boolean)
           .join('、');
         if (isFullKitPlan(selectedPlan)) {
-          // Explicit legacy 14-slot kit path: this preserves the existing full-kit
-          // flow and is not used as a catch-all fallback for durable job failures.
+          // Ruta explícita del kit legacy de 14 slots: preserva el flujo existente de kit
+          // completo y no se usa como respaldo genérico ante fallas del job durable.
           const result = await startGenerate({
             kit_id: kitClientId,
             brand_color_hex: inferenceText(normalizedInferred.brand_color_hex),
-            locale: locale as 'zh' | 'en',
+            locale: locale as 'zh' | 'en' | 'es',
             spec: specResp.spec,
             style_prompt: stylePrompt,
             template_scheme_ref: normalizedInferred.template_scheme_ref ?? null,
@@ -450,12 +454,12 @@ export function useChatStartFlow(onProgress?: (event: ProgressEvent) => void) {
               const existingId = progressMessages.get(e.slot);
               const content =
                 e.status === 'success'
-                  ? `${e.slot} 生成完成`
+                  ? `${e.slot} generado`
                   : e.status === 'failed'
-                    ? `${e.slot} 生成失败`
+                    ? `${e.slot} falló la generación`
                     : e.status === 'pending'
-                      ? `等待生成 ${e.slot}…`
-                      : `生成中 ${e.slot}…`;
+                      ? `En espera de generar ${e.slot}…`
+                      : `Generando ${e.slot}…`;
               if (existingId) {
                 useChatStore.getState().updateMessage(existingId, { content });
               } else {
@@ -472,7 +476,7 @@ export function useChatStartFlow(onProgress?: (event: ProgressEvent) => void) {
             appendMessage({
               role: 'ai',
               type: 'text',
-              content: '旧版 14 图生成完成，可在套包详情查看。',
+              content: 'Las 14 imágenes del flujo anterior se generaron. Revísalas en el detalle del kit.',
             });
           }
           return;
@@ -482,7 +486,7 @@ export function useChatStartFlow(onProgress?: (event: ProgressEvent) => void) {
           buildGenerationJobCreateRequest({
             kitClientId,
             sourceImage,
-            locale: locale as 'zh' | 'en',
+            locale: locale as 'zh' | 'en' | 'es',
             userPrompt: promptText ?? null,
             stylePrompt,
             product,
@@ -500,14 +504,14 @@ export function useChatStartFlow(onProgress?: (event: ProgressEvent) => void) {
         appendMessage({
           role: 'ai',
           type: 'text',
-          content: `后台任务已启动：${snapshot.job_id}。离开页面不会取消生成，可稍后返回继续查看。`,
+          content: `Tarea en segundo plano iniciada: ${snapshot.job_id}. Salir de la página no cancela la generación; puedes volver más tarde para revisarla.`,
         });
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         appendMessage({
           role: 'ai',
           type: 'text',
-          content: `生成失败：${msg}。请重试。`,
+          content: `La generación falló: ${msg}. Intenta de nuevo.`,
         });
       }
     },
@@ -530,7 +534,7 @@ export function useChatStartFlow(onProgress?: (event: ProgressEvent) => void) {
   const handleRewriteBrief = useCallback(
     async (inferred: InferredSpec, plan: GenerationPlan) => {
       const draft = buildGenerationBriefDraft(normalizeInferredSpec(inferred), plan);
-      const payload = buildRewriteSpecPayload(draft, locale as 'zh' | 'en', userPrompt);
+      const payload = buildRewriteSpecPayload(draft, locale as 'zh' | 'en' | 'es', userPrompt);
       return createSpec({
         kit_id: kitClientId,
         ...payload,
@@ -546,7 +550,7 @@ export function useChatStartFlow(onProgress?: (event: ProgressEvent) => void) {
       appendMessage({
         role: 'ai',
         type: 'text',
-        content: `已请求停止任务 ${stopped.job_id}，未开始的输出不会再调度。`,
+        content: `Se solicitó detener la tarea ${stopped.job_id}. Las salidas pendientes ya no serán programadas.`,
       });
     }
     return stopped;

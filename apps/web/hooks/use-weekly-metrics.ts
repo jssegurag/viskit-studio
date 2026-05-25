@@ -3,12 +3,12 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 
 /**
- * GET /api/metrics/weekly response shape.
+ * Forma de respuesta de GET /api/metrics/weekly.
  *
- * The OpenAPI schema hasn't been regenerated yet (pnpm gen:api runs LAST in
- * the EPIC-7 verification chain), so we declare the shape inline.  Once the
- * schema lands, callers can swap to `apiClient.GET('/api/metrics/weekly')`
- * without changing the component contract.
+ * El esquema OpenAPI aún no se ha regenerado (pnpm gen:api corre al FINAL de
+ * la cadena de verificación del EPIC-7), por lo que declaramos la forma inline.
+ * Una vez que aterrice el esquema, los llamadores pueden cambiar a
+ * `apiClient.GET('/api/metrics/weekly')` sin alterar el contrato del componente.
  */
 export interface WeeklyMetricsResponse {
   kits_this_week: number;

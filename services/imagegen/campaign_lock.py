@@ -1,16 +1,18 @@
-"""Per-kit Campaign Style Lock — byte-equal first paragraph for all 14 prompts.
+"""Campaign Style Lock por kit — primer párrafo byte-equal para los 14 prompts.
 
-Ports the *Campaign Style Lock* concept from the upstream
-``ecom-details-image`` reference (README.md): every image in a kit shares an
-identical first paragraph that pins palette, font system, light/composition
-mode, and explicit prohibited drifts.  This makes a 14-image kit feel like
-one continuous campaign rather than 14 unrelated renders.
+Porta el concepto de *Campaign Style Lock* desde la referencia upstream
+``ecom-details-image`` (README.md): cada imagen de un kit comparte un primer
+párrafo idéntico que fija la paleta, el sistema de fuentes, el modo de
+luz/composición y derivas prohibidas explícitas. Esto hace que un kit de
+14 imágenes se sienta como una campaña continua en lugar de 14 renders
+inconexos.
 
-The lock is a pure value: same :class:`CampaignLock` → byte-equal
-:func:`render_lock_paragraph` output every call.  :func:`apply_lock`
-prepends the rendered lock paragraph to a per-image prompt body using a
-literal LF-LF separator so consumers can split on the first ``\\n\\n`` and
-prove the lock zone is byte-equal across the whole kit.
+El lock es un valor puro: el mismo :class:`CampaignLock` → salida
+byte-equal de :func:`render_lock_paragraph` en cada llamada. :func:`apply_lock`
+antepone el párrafo de lock renderizado al cuerpo del prompt por imagen
+usando un separador literal LF-LF para que los consumidores puedan
+splitear en el primer ``\\n\\n`` y probar que la zona del lock es
+byte-equal a lo largo de todo el kit.
 """
 
 from __future__ import annotations
@@ -27,9 +29,10 @@ __all__ = [
 ]
 
 
-# Light-mode keyword scan tables. Match by simple `in` to keep the
-# inference deterministic and easy to test. Order is insignificant —
-# we look for any warm hit first, then any cool hit, else neutral.
+# Tablas de palabras clave para escaneo de light-mode. Se hace match por
+# `in` simple para mantener la inferencia determinística y fácil de testear.
+# El orden es insignificante — buscamos primero cualquier hit warm, luego
+# cualquier hit cool, y si no neutral.
 _WARM_KEYWORDS: tuple[str, ...] = (
     "warm",
     "sunset",
@@ -69,7 +72,7 @@ class CampaignLock:
     light_mode: Literal["warm", "cool", "neutral"]
     composition_motif: str
     prohibited_drifts: tuple[str, ...]
-    locale: Literal["zh", "en"]
+    locale: Literal["zh", "en", "es"]
 
 
 def _infer_light_mode(style_prompt: str) -> Literal["warm", "cool", "neutral"]:
@@ -91,17 +94,17 @@ def build_lock(
     kit_id: str,
     *,
     brand_color_hex: str,
-    locale: Literal["zh", "en"],
+    locale: Literal["zh", "en", "es"],
     style_prompt: str,
     secondary_color_hex: str | None = None,
 ) -> CampaignLock:
-    """Build a :class:`CampaignLock` for *kit_id*.
+    """Construye un :class:`CampaignLock` para *kit_id*.
 
-    Light-mode is inferred from a keyword scan of *style_prompt*; the
-    scan is intentionally simple so behaviour is deterministic and
-    testable.  Defaults for font system, composition motif, and
-    prohibited drifts are uniform across every kit (campaign-lock by
-    definition).
+    El light-mode se infiere a partir de un escaneo de palabras clave de
+    *style_prompt*; el escaneo es intencionalmente simple para que el
+    comportamiento sea determinístico y testeable. Los defaults para
+    sistema de fuentes, motivo de composición y derivas prohibidas son
+    uniformes a lo largo de cada kit (campaign-lock por definición).
     """
     return CampaignLock(
         kit_id=kit_id,
@@ -118,11 +121,11 @@ def build_lock(
 
 
 def render_lock_paragraph(lock: CampaignLock) -> str:
-    """Return the deterministic lock paragraph as a single multi-line string.
+    """Retorna el párrafo de lock determinístico como un único string multilínea.
 
-    Pure function: same :class:`CampaignLock` → byte-equal output every call.
-    Consumers split the assembled prompt on the first ``\\n\\n`` to recover
-    the lock zone for byte-equal verification.
+    Función pura: el mismo :class:`CampaignLock` → salida byte-equal en cada
+    llamada. Los consumidores splitean el prompt ensamblado en el primer
+    ``\\n\\n`` para recuperar la zona del lock para verificación byte-equal.
     """
     secondary = (
         f" + {lock.secondary_color_hex}" if lock.secondary_color_hex else ""
@@ -140,9 +143,9 @@ def render_lock_paragraph(lock: CampaignLock) -> str:
 
 
 def apply_lock(lock: CampaignLock, prompt_body: str) -> str:
-    """Prepend ``render_lock_paragraph(lock)`` + literal ``\\n\\n`` to *prompt_body*.
+    """Antepone ``render_lock_paragraph(lock)`` + ``\\n\\n`` literal a *prompt_body*.
 
-    The two-newline separator is the byte-stable zone boundary the
-    byte-equal-first-paragraph test pins to.
+    El separador de dos saltos de línea es la frontera de zona byte-estable
+    a la que se ancla el test de byte-equal-first-paragraph.
     """
     return render_lock_paragraph(lock) + "\n\n" + prompt_body

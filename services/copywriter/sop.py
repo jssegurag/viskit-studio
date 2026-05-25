@@ -1,17 +1,18 @@
-"""Copywriter SOP pipeline (headless 6-step variant).
+"""Pipeline de la SOP del Copywriter (variante headless de 6 pasos).
 
-Ports the SOP from ``ecommerce-visual-copywriting-skill/SKILL.md`` Steps 1-6
-into a headless API-friendly form: Step-2's user-confirmation gate is
-replaced by a structured ``selling_points`` input slot supplied by the
-caller (typically the spec route in ``apps/api/routes/copywriter.py``).
+Porta la SOP de ``ecommerce-visual-copywriting-skill/SKILL.md`` Pasos 1-6 a
+una forma headless API-friendly: la compuerta de confirmación del usuario
+del Paso 2 se reemplaza por un slot de entrada estructurado
+``selling_points`` provisto por quien invoca (típicamente la ruta de spec
+en ``apps/api/routes/copywriter.py``).
 
-Output contract
----------------
-A :class:`Spec` instance with **exactly** 5 hero sections (``H1``..``H5``,
-in order) and **exactly** 9 detail sections (``M1``..``M9``, in order),
-each carrying a three-piece tab (画面/图内文案/设计说明 for zh; Visual/Copy/
-Design Note for en).  Use :func:`render_markdown` to flatten the Spec into
-the canonical ``spec.md`` string.
+Contrato de salida
+------------------
+Una instancia :class:`Spec` con **exactamente** 5 secciones hero (``H1``..``H5``,
+en orden) y **exactamente** 9 secciones detail (``M1``..``M9``, en orden),
+cada una con un tab de three-piece (画面/图内文案/设计说明 para zh;
+Visual/Copy/Design Note para en). Usa :func:`render_markdown` para aplanar
+el Spec al string canónico ``spec.md``.
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ __all__ = [
 
 
 # ---------------------------------------------------------------------------
-# Constants
+# Constantes
 # ---------------------------------------------------------------------------
 
 
@@ -45,7 +46,7 @@ HeroId = Literal["H1", "H2", "H3", "H4", "H5"]
 DetailId = Literal["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9"]
 ProductType = Literal["blue_hat", "sports", "general_food", "other"]
 Priority = Literal["high", "medium", "low"]
-SOPLocale = Literal["zh", "en"]
+SOPLocale = Literal["zh", "en", "es"]
 
 _HERO_IDS: tuple[HeroId, ...] = ("H1", "H2", "H3", "H4", "H5")
 _DETAIL_IDS: tuple[DetailId, ...] = ("M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9")
@@ -66,12 +67,12 @@ _PROMPT_STEPS: tuple[str, ...] = (
 
 
 # ---------------------------------------------------------------------------
-# Exceptions
+# Excepciones
 # ---------------------------------------------------------------------------
 
 
 class SopError(ValueError):
-    """Raised when the SOP pipeline emits a structurally invalid spec."""
+    """Se lanza cuando el pipeline de la SOP emite un spec estructuralmente inválido."""
 
 
 # ---------------------------------------------------------------------------
@@ -98,7 +99,7 @@ class SellingPoint:
 
 @dataclass(frozen=True, slots=True)
 class ThreePiece:
-    """The three tabs every H- and M-section must carry."""
+    """Los tres tabs que cada sección H- y M- debe llevar."""
 
     visual: str
     copy: str
@@ -127,7 +128,7 @@ class Spec:
 
 
 # ---------------------------------------------------------------------------
-# Prompt loader
+# Loader de prompts
 # ---------------------------------------------------------------------------
 
 
@@ -170,7 +171,7 @@ def _format_brief(sku_meta: SkuMeta, selling_points: tuple[SellingPoint, ...]) -
 
 
 # ---------------------------------------------------------------------------
-# Parser
+# Parseo
 # ---------------------------------------------------------------------------
 
 
@@ -229,7 +230,7 @@ def _parse_detail_sections(raw: object) -> tuple[DetailSection, ...]:
 
 
 # ---------------------------------------------------------------------------
-# Public API
+# API pública
 # ---------------------------------------------------------------------------
 
 
@@ -240,12 +241,12 @@ def generate_spec(
     locale: SOPLocale,
     registry: Any,
 ) -> Spec:
-    """Run the 6-step SOP pipeline and return a validated :class:`Spec`.
+    """Ejecuta el pipeline de SOP de 6 pasos y retorna un :class:`Spec` validado.
 
-    The pipeline makes **one** call to the ``llm`` role to produce all
-    14 sections at once (Step 3 + Step 4 + Step 5 self-review compressed
-    into the system prompt; Step 6 render happens locally via
-    :func:`render_markdown`).
+    El pipeline hace **una** llamada al rol ``llm`` para producir las 14
+    secciones de una vez (Paso 3 + Paso 4 + self-review del Paso 5
+    comprimidos dentro del system prompt; el render del Paso 6 sucede
+    localmente vía :func:`render_markdown`).
     """
     selling_points_t = tuple(selling_points)
     system_prompt = _build_system_prompt(locale)
@@ -282,7 +283,7 @@ def generate_spec(
 
 
 def render_markdown(spec: Spec) -> str:
-    """Flatten *spec* into the canonical ``spec.md`` string."""
+    """Aplana *spec* al string canónico ``spec.md``."""
     labels = _LABELS[spec.locale]
     visual_label = labels["visual"]
     copy_label = labels["copy"]

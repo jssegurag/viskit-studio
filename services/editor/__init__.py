@@ -1,1 +1,1 @@
-# services.editor — stub package; implementation lands in US-003.
+# services.editor — paquete stub; la implementación aterriza en US-003.

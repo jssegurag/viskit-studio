@@ -13,8 +13,8 @@ import { cn } from '@/lib/utils';
 
 const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';
 
-// Mirrors REQUIRED_ROLES in services/providers/registry.py — these cannot be
-// deleted because the registry refuses to boot if any is absent (ADR-005).
+// Refleja REQUIRED_ROLES en services/providers/registry.py — estos no se pueden
+// eliminar porque el registry rehúsa arrancar si alguno está ausente (ADR-005).
 const REQUIRED_ROLES = new Set(['vision', 'llm', 'image', 'compliance_screen']);
 
 export interface EndpointRow {
@@ -101,13 +101,13 @@ export function EndpointTable({ endpoints, health, onEdit, className }: Endpoint
           const body = (await response.json()) as { detail?: unknown };
           if (typeof body.detail === 'string') detail = body.detail;
         } catch {
-          // non-JSON body — keep the status-code fallback
+          // body no-JSON — mantener el respaldo por código de status
         }
         throw new Error(detail);
       }
       const body = (await response.json()) as { registry_rebooted?: boolean; warning?: string };
       if (body.registry_rebooted === false && body.warning) {
-        setError(`已保存但 registry 未刷新: ${body.warning}`);
+        setError(`Guardado, pero el registry no se actualizó: ${body.warning}`);
       }
       await queryClient.invalidateQueries({ queryKey: ['providers', 'health'] });
       setDeleteTargetRole(null);
@@ -140,7 +140,7 @@ export function EndpointTable({ endpoints, health, onEdit, className }: Endpoint
               <th className="px-s-3 py-s-2 text-left font-medium">URL</th>
               <th className="px-s-3 py-s-2 text-left font-medium">{t('table_col_status')}</th>
               <th className="px-s-3 py-s-2 text-right font-medium">{t('table_col_latency')}</th>
-              <th className="px-s-3 py-s-2 text-right font-medium">操作</th>
+              <th className="px-s-3 py-s-2 text-right font-medium">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -178,7 +178,7 @@ export function EndpointTable({ endpoints, health, onEdit, className }: Endpoint
                     <div className="flex flex-col items-start gap-s-1">
                       <StatusChip
                         status={kind}
-                        label={isTesting ? '测试中' : statusLabelFor[kind]}
+                        label={isTesting ? 'Probando' : statusLabelFor[kind]}
                       />
                       {testError || (probeRow && !probeRow.ok) ? (
                         <span className="font-mono text-xs text-danger">
@@ -192,7 +192,7 @@ export function EndpointTable({ endpoints, health, onEdit, className }: Endpoint
                   </td>
                   <td className="px-s-3 py-s-2 text-right">
                     {isUnbound ? (
-                      <span className="font-mono text-xs text-ink-faint">未绑定</span>
+                      <span className="font-mono text-xs text-ink-faint">Sin vincular</span>
                     ) : (
                       <div className="flex justify-end gap-s-1">
                         <Button
@@ -203,7 +203,7 @@ export function EndpointTable({ endpoints, health, onEdit, className }: Endpoint
                           onClick={() => probe.mutate(row.role)}
                           aria-label={`Test ${row.role}`}
                         >
-                          {isTesting ? '测试中…' : '测试调用'}
+                          {isTesting ? 'Probando…' : 'Probar conexión'}
                         </Button>
                         {onEdit ? (
                           <Button
@@ -213,7 +213,7 @@ export function EndpointTable({ endpoints, health, onEdit, className }: Endpoint
                             onClick={() => onEdit(row.role)}
                             aria-label={`Edit ${row.role}`}
                           >
-                            编辑
+                            Editar
                           </Button>
                         ) : null}
                         {!isRequired ? (
@@ -225,7 +225,7 @@ export function EndpointTable({ endpoints, health, onEdit, className }: Endpoint
                             onClick={() => setDeleteTargetRole(row.role)}
                             aria-label={`Delete ${row.role}`}
                           >
-                            {pendingRole === row.role ? '删除中…' : '删除'}
+                            {pendingRole === row.role ? 'Eliminando…' : 'Eliminar'}
                           </Button>
                         ) : null}
                       </div>

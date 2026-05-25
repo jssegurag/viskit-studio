@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * Root layout pass-through. The real <html>/<body> chrome lives at
- * apps/web/app/[locale]/layout.tsx where the active locale (and therefore
- * the lang attribute) is known.
+ * Layout raíz tipo pass-through. El chrome real de <html>/<body> vive en
+ * apps/web/app/[locale]/layout.tsx donde se conoce el locale activo (y por
+ * lo tanto el atributo lang).
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return children;

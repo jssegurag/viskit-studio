@@ -45,14 +45,23 @@ export function MessageInput() {
       if (isDisabledRef.current) return;
       setError(null);
       if (file.size > MAX_IMAGE_BYTES) {
-        setError('图片超过 8 MB 大小限制，请压缩后重试');
+        setError('La imagen supera el límite de 8 MB. Comprímela e intenta de nuevo.');
+        return;
+      }
+      let url: string;
+      try {
+        url = await fileToDataUrl(file);
+      } catch (err) {
+        console.error('[MessageInput] fileToDataUrl failed', err);
+        setError('Error al leer la imagen, intenta de nuevo');
         return;
       }
       try {
-        const url = await fileToDataUrl(file);
         await handleImageUpload(url, file.type);
-      } catch {
-        setError('图片读取失败，请重试');
+      } catch (err) {
+        console.error('[MessageInput] handleImageUpload failed', err);
+        const msg = err instanceof Error ? err.message : String(err);
+        setError(`No se pudo cargar la imagen: ${msg}`);
       }
     },
     [handleImageUpload]
@@ -81,7 +90,7 @@ export function MessageInput() {
     }
   }
 
-  // Drag-and-drop handlers
+  // Handlers de drag-and-drop
   function handleDragOver(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault();
     if (isDisabled) return;
@@ -109,11 +118,11 @@ export function MessageInput() {
     if (file.type.startsWith('image/')) {
       await handleImageFile(file);
     } else {
-      setError('请选择图片文件');
+      setError('Selecciona un archivo de imagen');
     }
   }
 
-  // Paste handling
+  // Manejo de paste
   React.useEffect(() => {
     async function handlePaste(e: ClipboardEvent) {
       const items = e.clipboardData?.items;
@@ -174,7 +183,7 @@ export function MessageInput() {
           )}
         >
           <ImagePlus aria-hidden="true" className="h-4 w-4" />
-          上传
+          Subir
         </button>
         <input
           ref={inputRef}
@@ -186,10 +195,10 @@ export function MessageInput() {
           disabled={isDisabled}
           placeholder={
             isDisabled
-              ? '请先完成确认'
+              ? 'Primero completa la confirmación'
               : isImageWaitingForPrompt
-                ? '输入需求后开始生成 brief…'
-                : '输入你想要生成的画面，也可直接粘贴图片'
+                ? 'Ingresa los requisitos para comenzar a generar el brief…'
+                : 'Escribe la imagen que quieres generar, o pega una imagen directamente'
           }
           className={cn(
             'h-11 min-w-0 flex-1 rounded-full border border-transparent bg-surface-01 px-s-4 text-sm text-ink-primary placeholder:text-ink-faint',
@@ -208,7 +217,7 @@ export function MessageInput() {
             'focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-1 focus:ring-offset-surface-02',
             'disabled:opacity-50 disabled:pointer-events-none'
           )}
-          aria-label={isImageWaitingForPrompt ? '开始生成' : '发送'}
+          aria-label={isImageWaitingForPrompt ? 'Comenzar generación' : 'Enviar'}
         >
           <ArrowUp aria-hidden="true" className="h-5 w-5" />
         </button>

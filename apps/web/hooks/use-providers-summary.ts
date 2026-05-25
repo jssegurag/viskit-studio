@@ -3,7 +3,7 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 
 /**
- * GET /api/providers/summary — workspace-ready card data.
+ * GET /api/providers/summary — datos de la tarjeta "workspace-ready".
  */
 export interface ProvidersSummary {
   endpoints_count: number;

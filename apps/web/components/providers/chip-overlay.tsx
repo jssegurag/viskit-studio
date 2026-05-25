@@ -20,10 +20,11 @@ const SEVERITY_CLS: Record<'warn' | 'error', string> = {
 };
 
 /**
- * SVG-positioned warning badge for unbound role bands on the Sankey diagram.
+ * Badge de advertencia posicionado en SVG para bandas de roles sin binding
+ * en el diagrama Sankey.
  *
- * The chip itself is HTML rendered absolutely over the SVG using `x`/`y` from
- * the SVG viewport.  Click opens the click-to-fix CTA in a new tab.
+ * El chip en sí es HTML renderizado en posición absoluta sobre el SVG usando
+ * `x`/`y` del viewport SVG. El click abre el CTA click-to-fix en una pestaña nueva.
  */
 export function ChipOverlay({
   role,

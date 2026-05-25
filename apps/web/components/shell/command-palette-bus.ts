@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * Tiny pub/sub the Topbar uses to ask the CommandPalette to open without
- * lifting state up into the layout. Avoids a context provider for a single
- * boolean.
+ * Pub/sub diminuto que el Topbar usa para pedirle a CommandPalette que se
+ * abra sin levantar el estado hacia el layout. Evita un context provider
+ * para un único booleano.
  */
 type Listener = () => void;
 

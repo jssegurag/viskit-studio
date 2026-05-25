@@ -27,10 +27,11 @@ const DialogOverlay = React.forwardRef<
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 /**
- * EPIC-9 ADR-EPIC9-001: ``side`` extends the centred-modal default with a
- * right-side slide-out so Vault & Catalog drawers can reuse one Radix surface
- * instead of vendoring a new Sheet primitive.  Animation honours design-brief
- * motion grammar (slide-in from right, glass-blur backdrop).
+ * EPIC-9 ADR-EPIC9-001: ``side`` extiende el default del modal centrado con un
+ * slide-out lateral derecho para que los drawers de Vault y Catalog puedan
+ * reusar una sola superficie Radix en vez de vendor un primitivo Sheet nuevo.
+ * La animación respeta la gramática de motion del design-brief (slide-in desde
+ * la derecha, backdrop con glass-blur).
  */
 type DialogContentSide = 'center' | 'right';
 

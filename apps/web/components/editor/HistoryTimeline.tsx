@@ -33,7 +33,7 @@ export function HistoryTimeline() {
     );
   }
 
-  // Visual order: undoStack (oldest→newest) then redoStack reversed (next-redo first)
+  // Orden visual: undoStack (más viejo→más nuevo) luego redoStack invertido (próximo a rehacer primero)
   const visualEntries = [...undoStack, ...redoStack.slice().reverse()];
   const undoCount = undoStack.length;
 

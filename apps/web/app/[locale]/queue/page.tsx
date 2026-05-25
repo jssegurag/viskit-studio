@@ -17,15 +17,16 @@ import { useGenerationJobRecordPages } from '@/hooks/use-generation-job';
 import type { GenerationJobSnapshot } from '@/lib/generation/types';
 
 /**
- * Durable task-record queue.
+ * Cola de task-record durable.
  *
- * The visible queue now follows `/api/generation/jobs`, not the legacy
- * in-memory kit event bus, so completed/failed tasks and generated outputs
- * remain available after the generation flow finishes.
+ * La cola visible ahora sigue `/api/generation/jobs`, no el legacy bus de
+ * eventos de kit en memoria, por lo que las tareas completadas/fallidas y
+ * los outputs generados permanecen disponibles después de que termina el
+ * flujo de generación.
  */
 export default function QueuePage() {
   const t = useTranslations('queue');
-  const locale = useLocale() as 'zh' | 'en';
+  const locale = useLocale() as 'zh' | 'en' | 'es';
   const query = useGenerationJobRecordPages({ limit: 50 });
   const pages = query.data?.pages ?? [];
   const jobs = React.useMemo(() => pages.flatMap((page) => page.jobs), [pages]);

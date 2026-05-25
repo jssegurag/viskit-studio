@@ -137,7 +137,7 @@ export function useInpaint(): UseInpaintResult {
           }
         }
         if (!terminal) {
-          // Stream ended cleanly without an explicit terminal frame.
+          // El stream terminó limpiamente sin un frame terminal explícito.
           setStatus('success');
         }
       } catch (err) {

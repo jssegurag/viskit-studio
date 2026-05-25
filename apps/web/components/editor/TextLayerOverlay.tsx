@@ -23,7 +23,7 @@ const SKELETON_RATIOS = [
   { xR: 0.1, yR: 0.55, wR: 0.65, hR: 0.03, id: 'sk-c' },
 ] as const;
 
-/** Three static skeleton rects shown while OCR is fetching. */
+/** Tres rectángulos skeleton estáticos mostrados mientras se hace fetch de OCR. */
 function SkeletonOverlay({ width, height }: { width: number; height: number }) {
   return (
     <svg
@@ -170,12 +170,12 @@ function OcrStatusNotice({
 }
 
 /**
- * TextLayerOverlay — renders OCR bounding boxes as an absolutely-positioned
- * SVG over the canvas. Each box is keyboard-focusable and dispatches
- * `onBoxClick` on click or Enter/Space.
+ * TextLayerOverlay — renderiza los bounding boxes de OCR como un SVG
+ * posicionado absolutamente sobre el canvas. Cada caja es navegable con
+ * teclado y dispara `onBoxClick` con click o Enter/Espacio.
  *
- * - Loading: 3 skeleton rects with `animate-pulse`.
- * - Error / empty: visible operator feedback with accessible live status.
+ * - Cargando: 3 rectángulos skeleton con `animate-pulse`.
+ * - Error / vacío: feedback visible para el operador con status accesible en vivo.
  */
 export function TextLayerOverlay({
   imageId,

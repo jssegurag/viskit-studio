@@ -1,4 +1,4 @@
-"""Durable variable-output generation job APIs."""
+"""APIs de jobs de generación con salidas variables durables."""
 
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ from apps.api.lib.generation_jobs import (
     imagegen_output_dir,
     require_within,
     resolve_stored_path,
+    source_image_dir,
     upsert_kit_slot_png_path,
 )
 
@@ -185,7 +186,7 @@ class GenerationOutputCreate(BaseModel):
 class GenerationJobCreate(BaseModel):
     source_image_ref: str
     user_prompt: str = Field(default="", max_length=20_000)
-    locale: Literal["zh", "en"] = "zh"
+    locale: Literal["zh", "en", "es"] = "zh"
     client_job_id: str | None = Field(default=None, max_length=120)
     marketing_kit_id: int | None = None
     planner_payload: dict[str, Any] = Field(default_factory=dict)
@@ -415,7 +416,7 @@ def list_generation_jobs(
     offset: Annotated[int, Query(ge=0)] = 0,
     status: Annotated[JobStatus | None, Query()] = None,
 ) -> GenerationJobListResponse:
-    """Return recent durable generation jobs as queue/history records."""
+    """Retorna jobs de generación durables recientes como registros de cola/historial."""
     params: dict[str, Any] = {"limit": limit, "offset": offset}
     where = ""
     if status is not None:
@@ -739,12 +740,53 @@ def _final_job_status(session: Session, job_id: str) -> JobStatus:
     return "succeeded"
 
 
+def _load_source_image_reference(job_id: str) -> tuple[bytes, str] | None:
+    """Devuelve (bytes, mime) de la imagen fuente del job o None si no aplica.
+
+    Permite que el adapter de imagen reciba el producto real como referencia
+    visual (image-to-image) en vez de generar solo desde texto. Adapters
+    multimodales tipo `gemini_openai` reenvían estos bytes como `image_url`
+    dentro del mensaje user de /chat/completions.
+    """
+    with session_scope() as session:
+        row = session.execute(
+            text(
+                "SELECT s.storage_path AS storage_path, s.mime_type AS mime_type"
+                " FROM generation_jobs j"
+                " JOIN source_images s ON s.id = j.source_image_ref"
+                " WHERE j.id = :job_id"
+            ),
+            {"job_id": job_id},
+        ).first()
+    if row is None:
+        return None
+    try:
+        path = require_within(resolve_stored_path(str(row.storage_path)), source_image_dir())
+    except ValueError:
+        return None
+    if not path.is_file():
+        return None
+    return path.read_bytes(), str(row.mime_type)
+
+
 def _generate_image_sync(app: Any, prompt: str, size: str, job_id: str, output_id: str) -> bytes:
     registry = getattr(app.state, "registry", None)
     if registry is None:
         raise RuntimeError("registry not booted")
     adapter = registry.get("image")
-    response = adapter.generate(prompt, size=size, n=1, kit_id=job_id, image_id=output_id)
+    kwargs: dict[str, Any] = {
+        "size": size,
+        "n": 1,
+        "kit_id": job_id,
+        "image_id": output_id,
+    }
+    reference = _load_source_image_reference(job_id)
+    if reference is not None:
+        # El adapter ignora `reference_images` si su backend no lo soporta
+        # (OpenAICompatibleAdapter); UniversalImageGenerationAdapter sí lo
+        # consume y lo reenvía al modelo como imagen de entrada.
+        kwargs["reference_images"] = [reference]
+    response = adapter.generate(prompt, **kwargs)
     if not response.images:
         raise RuntimeError("image provider returned zero images")
     return bytes(response.images[0])
@@ -877,7 +919,7 @@ async def _run_generation_output(app: Any, job_id: str, output: Any) -> None:
                 "status": "succeeded",
             },
         )
-    except Exception as exc:  # keep sibling outputs independent
+    except Exception as exc:  # mantener independientes las salidas hermanas
         logger.exception(
             "generation output failed: job_id=%s output_id=%s",
             job_id,

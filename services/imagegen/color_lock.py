@@ -1,23 +1,25 @@
-"""ΔE-2000 brand-color lock verifier.
+"""Verificador de lock de color de marca por ΔE-2000.
 
-Wraps :pypi:`colorthief` (dominant-color extraction) + :pypi:`colormath`
-(CIEDE2000 colour difference).  Threshold default = 6, per ADR-004.
+Envuelve :pypi:`colorthief` (extracción de color dominante) +
+:pypi:`colormath` (diferencia de color CIEDE2000). Umbral por defecto = 6,
+según ADR-004.
 
-Library compatibility shim
---------------------------
-``colormath 3.0.0`` uses :func:`numpy.asscalar`, which was removed in numpy
-1.24.  We install a one-line monkey-patch **before** importing colormath so
-the library keeps working on numpy ≥ 1.24 / numpy 2.x.  The shim is
-deliberately local — keep it next to the colormath import so the coupling
-is visible.
+Shim de compatibilidad de librería
+----------------------------------
+``colormath 3.0.0`` usa :func:`numpy.asscalar`, que fue removida en numpy
+1.24. Instalamos un monkey-patch de una línea **antes** de importar
+colormath para que la librería siga funcionando en numpy ≥ 1.24 / numpy
+2.x. El shim es deliberadamente local — se mantiene junto al import de
+colormath para que el acoplamiento sea visible.
 
-Failure semantics
------------------
-The ``verify()`` entry point wraps both colorthief and colormath in a
-single try/except.  Any library error becomes ``ColorLockResult(status='error',
-error_message=...)``; the caller is expected to log a structured cost-event
-(``color_lock_status='error'``) and mark the image for ``needs_review``
-rather than treating an error as a silent pass.
+Semántica ante fallos
+---------------------
+El punto de entrada ``verify()`` envuelve tanto colorthief como colormath
+en un único try/except. Cualquier error de librería se vuelve
+``ColorLockResult(status='error', error_message=...)``; se espera que
+quien invoca registre un cost-event estructurado
+(``color_lock_status='error'``) y marque la imagen para ``needs_review``
+en lugar de tratar el error como un paso silencioso.
 """
 
 from __future__ import annotations
@@ -28,9 +30,9 @@ from datetime import UTC, datetime
 from io import BytesIO
 from typing import Literal
 
-import numpy  # noqa: F401  — shim required before colormath import below
+import numpy  # noqa: F401  — shim requerido antes del import de colormath abajo
 
-# colormath compatibility shim. See module docstring for rationale.
+# Shim de compatibilidad para colormath. Ver docstring del módulo para el porqué.
 if not hasattr(numpy, "asscalar"):
     numpy.asscalar = lambda a: a.item() if hasattr(a, "item") else a  # type: ignore[attr-defined]
 
@@ -64,10 +66,10 @@ class ColorLockResult:
 
 @dataclass(frozen=True, slots=True)
 class EventLogRecord:
-    """Cost-event-shaped record produced from a :class:`ColorLockResult`.
+    """Registro con forma de cost-event producido desde un :class:`ColorLockResult`.
 
-    The consumer (``single_gen``) writes these into ``cost.json`` per AC #5.
-    EPIC-4B will eventually persist them via the ``cost_events`` table.
+    El consumidor (``single_gen``) los escribe en ``cost.json`` según el AC #5.
+    EPIC-4B eventualmente los persistirá vía la tabla ``cost_events``.
     """
 
     kit_id: int | None
@@ -106,17 +108,18 @@ def verify(
     *,
     threshold: float = DEFAULT_THRESHOLD,
 ) -> ColorLockResult:
-    """Return a :class:`ColorLockResult` for *image_bytes* vs *target_hex*.
+    """Retorna un :class:`ColorLockResult` para *image_bytes* vs *target_hex*.
 
-    Both library calls are wrapped in a single try/except — corrupt image
-    bytes, an unsupported image format, or a numpy/colormath regression all
-    yield ``status='error'`` instead of propagating.
+    Ambas llamadas a la librería están envueltas en un único try/except —
+    bytes de imagen corruptos, formato de imagen no soportado o una
+    regresión de numpy/colormath, todos producen ``status='error'`` en
+    lugar de propagar.
     """
     try:
         target_rgb = _hex_to_rgb(target_hex)
     except ValueError as exc:
-        # Pre-library validation — the input hex itself is bad.  Treat as
-        # error so the consumer routes to needs_review.
+        # Validación pre-librería — el hex de entrada en sí es inválido.
+        # Lo tratamos como error para que el consumidor enrute a needs_review.
         return ColorLockResult(
             locked=False,
             delta_e=None,
@@ -136,7 +139,7 @@ def verify(
             )
         delta = _delta_e_2000(dominant_rgb, target_rgb)
         dominant_hex = _rgb_to_hex(dominant_rgb)
-    except Exception as exc:  # noqa: BLE001 — see module docstring
+    except Exception as exc:  # noqa: BLE001 — ver docstring del módulo
         logger.warning("color_lock library error: %s", exc)
         return ColorLockResult(
             locked=False,
@@ -172,7 +175,7 @@ def to_event_log(
     kit_id: int | None,
     image_id: str,
 ) -> EventLogRecord:
-    """Adapt a :class:`ColorLockResult` to the cost-event shape."""
+    """Adapta un :class:`ColorLockResult` a la forma de cost-event."""
     return EventLogRecord(
         kit_id=kit_id,
         image_id=image_id,

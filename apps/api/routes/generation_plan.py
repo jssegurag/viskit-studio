@@ -1,4 +1,4 @@
-"""POST /api/generation/plan — backend-owned output plan contract."""
+"""POST /api/generation/plan — contrato del plan de salida gestionado por el backend."""
 
 from __future__ import annotations
 
@@ -107,7 +107,7 @@ class GenerationPlanRequest(BaseModel):
     kit_client_id: str
     source_image_ref: str
     user_prompt: str | None = None
-    locale: Literal["zh", "en"] = "zh"
+    locale: Literal["zh", "en", "es"] = "zh"
     product: ProductProfileIn
     explicit_template_refs: list[str] | None = None
 
@@ -256,7 +256,7 @@ def _template_blob(option: TemplateOption) -> str:
     return " ".join(values).casefold()
 
 
-def _load_template_options(session: Session, locale: Literal["zh", "en"]) -> list[TemplateOption]:
+def _load_template_options(session: Session, locale: Literal["zh", "en", "es"]) -> list[TemplateOption]:
     options = [
         TemplateOption(ref=builtin_ref(locale, template.id), template=template)
         for template in list_templates(locale)
@@ -430,11 +430,12 @@ def create_generation_plan(
     request: Request,
     session: Annotated[Session, Depends(get_session)],
 ) -> GenerationPlanOut:
-    """Create the initial editable output plan for the generation workflow.
+    """Crea el plan de salida editable inicial para el workflow de generación.
 
-    This endpoint intentionally owns the compatibility/default planning
-    contract so the frontend can fail loudly when the backend route is broken
-    instead of silently manufacturing a local plan.
+    Este endpoint intencionalmente posee el contrato de planificación de
+    compatibilidad/defaults para que el frontend pueda fallar ruidosamente
+    cuando la ruta del backend está rota, en lugar de fabricar silenciosamente
+    un plan local.
     """
     reason = "根据用户提示词和模板库推荐，可按需编辑。"
     prompt_parts = [

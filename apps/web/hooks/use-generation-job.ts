@@ -97,7 +97,7 @@ async function readJsonOrThrow(response: Response, label: string): Promise<unkno
     const bodyDetail = asString(body.detail) ?? asString(body.message) ?? asString(body.error);
     if (bodyDetail) detail = bodyDetail;
   } catch {
-    // keep status-only detail
+    // mantener solo el detalle del status
   }
   throw new Error(`${label} failed: ${detail}`);
 }
@@ -166,7 +166,7 @@ function normalizePlanItem(raw: unknown, index: number): GenerationPlanItem {
   return {
     id: outputKey,
     output_kind: asString(item.output_kind) ?? asString(item.kind) ?? 'custom',
-    title: asString(item.title) ?? asString(item.name) ?? `输出 ${index + 1}`,
+    title: asString(item.title) ?? asString(item.name) ?? `Salida ${index + 1}`,
     reason: asString(item.reason) ?? asString(item.rationale),
     template_ref: asString(item.template_ref),
     template_name: asString(item.template_name) ?? asString(item.template_title),
@@ -584,7 +584,7 @@ export function useGenerationJob(options: UseGenerationJobOptions = {}) {
             void refresh(jobId);
           }
         } catch {
-          // A missed or malformed event is recovered by polling/GET snapshot.
+          // Un evento perdido o mal formado se recupera mediante polling/GET snapshot.
           void refresh(jobId);
         }
       };
@@ -598,7 +598,7 @@ export function useGenerationJob(options: UseGenerationJobOptions = {}) {
         void refresh(jobId);
       });
     } catch {
-      // EventSource can fail in tests or non-browser runtimes; polling remains authoritative.
+      // EventSource puede fallar en tests o runtimes no-navegador; el polling sigue siendo autoritativo.
     }
 
     pollId = window.setInterval(() => {

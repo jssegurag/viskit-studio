@@ -1,4 +1,4 @@
-"""Template library routes backed by built-in imagegen templates and custom DB rows."""
+"""Rutas de la biblioteca de templates respaldadas por templates built-in de imagegen y filas custom de la BD."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ from services.imagegen.template_loader import (
 router = APIRouter(prefix="/api/templates", tags=["templates"])
 
 Category = Literal["hero", "detail_m3", "lifestyle", "short_video", "amazon_hero"]
-LocaleT = Literal["zh", "en"]
+LocaleT = Literal["zh", "en", "es"]
 SourceT = Literal["built_in", "custom"]
 
 

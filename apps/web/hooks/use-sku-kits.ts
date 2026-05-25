@@ -5,11 +5,11 @@ import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 import type { KitListItem, KitListResponse } from '@/hooks/use-recent-kits';
 
 /**
- * GET /api/kits?sku=<sku> — Kit history for a single SKU.
+ * GET /api/kits?sku=<sku> — historial de Kits para un único SKU.
  *
- * EPIC-9 Catalog drawer reads this list to render the per-SKU Kit timeline.
- * The endpoint is the same /api/kits route that ``useKitsCatalog`` already
- * targets — only the ``sku`` filter is new (shape stable; query-param only).
+ * El drawer Catalog del EPIC-9 lee esta lista para renderizar la línea de tiempo
+ * de Kits por SKU. El endpoint es la misma ruta /api/kits a la que ``useKitsCatalog``
+ * ya apunta — solo el filtro ``sku`` es nuevo (forma estable; solo query-param).
  */
 
 const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';

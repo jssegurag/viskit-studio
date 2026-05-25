@@ -24,12 +24,12 @@ const previewScrollClass =
   'overflow-auto pr-s-2 [scrollbar-color:var(--border-subtle)_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-subtle [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar]:w-1.5';
 
 const fieldLabels: Record<string, string> = {
-  composition: '画面结构',
-  lighting: '光线',
-  background: '背景',
-  camera: '镜头',
-  style: '风格',
-  constraints: '约束',
+  composition: 'Composición',
+  lighting: 'Iluminación',
+  background: 'Fondo',
+  camera: 'Cámara',
+  style: 'Estilo',
+  constraints: 'Restricciones',
 };
 
 const fieldKeysByLabel = Object.fromEntries(
@@ -37,7 +37,7 @@ const fieldKeysByLabel = Object.fromEntries(
 );
 
 function sourceLabel(template: Template) {
-  return template.source === 'custom' ? '自定义' : '内置只读';
+  return template.source === 'custom' ? 'Personalizada' : 'Integrada (solo lectura)';
 }
 
 function sourceChipClass(template: Template) {
@@ -48,11 +48,11 @@ function sourceChipClass(template: Template) {
 
 function categoryLabel(category: Template['category']) {
   const labels: Record<Template['category'], string> = {
-    hero: '主图',
-    detail_m3: '详情 M3',
-    lifestyle: '场景图',
-    short_video: '短视频',
-    amazon_hero: 'AMAZON 主图',
+    hero: 'Imagen principal',
+    detail_m3: 'Detalle M3',
+    lifestyle: 'Lifestyle',
+    short_video: 'Video corto',
+    amazon_hero: 'Imagen principal AMAZON',
   };
   return labels[category] ?? category;
 }
@@ -88,7 +88,7 @@ function parsePromptText(text: string) {
 
 export default function TemplatesPage() {
   const t = useTranslations('templates');
-  const locale = useLocale() as 'zh' | 'en';
+  const locale = useLocale() as 'zh' | 'en' | 'es';
   const query = useTemplates();
   const templates = query.data?.templates ?? [];
   const count = templates.length;
@@ -115,21 +115,26 @@ export default function TemplatesPage() {
     setEditPrompt(templatePromptText(activeTemplate));
   }, [activeTemplate]);
 
-  async function mutate(url: string, init: RequestInit) {
+  async function mutate(url: string, init: RequestInit): Promise<unknown> {
     setError(null);
     const response = await fetch(url, init);
     if (!response.ok) {
       const text = await response.text().catch(() => '');
       throw new Error(text || `${response.status}`);
     }
+    const payload =
+      response.status === 204
+        ? null
+        : await response.json().catch(() => null);
     await query.refetch();
+    return payload;
   }
 
   async function createCustomTemplate() {
     const trimmedName = name.trim();
     const trimmedPrompt = promptText.trim();
     if (!trimmedName || !trimmedPrompt) {
-      setError('请填写模板名称和画面结构');
+      setError('Completa el nombre de la plantilla y la composición');
       return;
     }
     setBusy('create');
@@ -140,7 +145,7 @@ export default function TemplatesPage() {
         body: JSON.stringify({
           locale,
           name: trimmedName,
-          description: '用户自定义模板',
+          description: 'Plantilla personalizada del usuario',
           category: 'lifestyle',
           tags: ['custom'],
           prompt_template: {
@@ -163,11 +168,14 @@ export default function TemplatesPage() {
   async function copyTemplate(sourceRef: string) {
     setBusy(sourceRef);
     try {
-      await mutate(`${baseUrl}/api/templates/copy`, {
+      const created = (await mutate(`${baseUrl}/api/templates/copy`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ source_ref: sourceRef }),
-      });
+      })) as { id?: string } | null;
+      if (created?.id) {
+        setActiveId(created.id);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -179,7 +187,7 @@ export default function TemplatesPage() {
     const trimmedName = editName.trim();
     const trimmedPrompt = editPrompt.trim();
     if (!trimmedName || !trimmedPrompt) {
-      setError('请填写模板名称和模板内容');
+      setError('Completa el nombre y el contenido de la plantilla');
       return;
     }
     setBusy(template.id);
@@ -239,21 +247,21 @@ export default function TemplatesPage() {
           <section className="rounded-card border border-border-subtle bg-surface-01 p-s-4">
             <div className="grid gap-s-3 md:grid-cols-[240px_1fr]">
               <label className="flex flex-col gap-s-1 text-xs">
-                <span className="font-mono uppercase tracking-wider text-ink-faint">模板名称</span>
+                <span className="font-mono uppercase tracking-wider text-ink-faint">Nombre de la plantilla</span>
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className={inputClass}
-                  placeholder="自定义模板"
+                  placeholder="Plantilla personalizada"
                 />
               </label>
               <label className="flex flex-col gap-s-1 text-xs">
-                <span className="font-mono uppercase tracking-wider text-ink-faint">模板内容</span>
+                <span className="font-mono uppercase tracking-wider text-ink-faint">Contenido de la plantilla</span>
                 <input
                   value={promptText}
                   onChange={(e) => setPromptText(e.target.value)}
                   className={inputClass}
-                  placeholder="例如：产品居中，大面积留白，柔和自然光"
+                  placeholder="Por ejemplo: producto centrado, mucho espacio en blanco, luz natural suave"
                 />
               </label>
             </div>
@@ -264,9 +272,9 @@ export default function TemplatesPage() {
                 onClick={createCustomTemplate}
                 className={primaryButtonClass}
               >
-                {busy === 'create' ? '创建中…' : '创建自定义模板'}
+                {busy === 'create' ? 'Creando…' : 'Crear plantilla personalizada'}
               </button>
-              <span className="text-xs text-ink-muted">内置模板只读，可复制后编辑。</span>
+              <span className="text-xs text-ink-muted">Las plantillas integradas son de solo lectura; cópialas para editar.</span>
               {error ? <span className="text-xs text-danger">{error}</span> : null}
             </div>
           </section>
@@ -295,9 +303,9 @@ export default function TemplatesPage() {
               <>
                 <div className="overflow-hidden rounded-card border border-border-subtle bg-surface-01">
                   <div className="grid grid-cols-[minmax(0,1fr)_104px_72px] gap-s-3 border-border-subtle border-b bg-surface-02 px-s-3 py-s-2 font-mono text-[11px] text-ink-faint uppercase tracking-wider">
-                    <span>模板</span>
-                    <span>类型</span>
-                    <span>语言</span>
+                    <span>Plantilla</span>
+                    <span>Tipo</span>
+                    <span>Idioma</span>
                   </div>
                   <div
                     data-testid="templates-list"
@@ -329,7 +337,7 @@ export default function TemplatesPage() {
                               </span>
                             </span>
                             <span className="mt-0.5 block truncate text-xs text-ink-muted">
-                              {template.description || '点击查看模板内容'}
+                              {template.description || 'Haz clic para ver el contenido de la plantilla'}
                             </span>
                           </span>
                           <span className="text-xs text-ink-muted">
@@ -376,7 +384,7 @@ export default function TemplatesPage() {
                         <div className="flex flex-1 flex-col gap-s-3">
                           <label className="flex flex-col gap-s-1 text-xs">
                             <span className="font-mono uppercase tracking-wider text-ink-faint">
-                              模板名称
+                              Nombre de la plantilla
                             </span>
                             <input
                               value={editName}
@@ -386,7 +394,7 @@ export default function TemplatesPage() {
                           </label>
                           <label className="flex flex-1 flex-col gap-s-1 text-xs">
                             <span className="font-mono uppercase tracking-wider text-ink-faint">
-                              模板内容预览 / 编辑
+                              Vista previa / Editar contenido de la plantilla
                             </span>
                             <textarea
                               value={editPrompt}
@@ -396,7 +404,7 @@ export default function TemplatesPage() {
                           </label>
                           <div className="flex items-center justify-between border-border-subtle border-t pt-s-3">
                             <span className="text-ink-muted text-xs">
-                              自定义模板会影响后续生成，历史套包不变。
+                              Las plantillas personalizadas afectan generaciones futuras; los kits del historial no cambian.
                             </span>
                             <div className="flex items-center gap-s-2">
                               <button
@@ -405,7 +413,7 @@ export default function TemplatesPage() {
                                 onClick={() => setDeleteTarget(activeTemplate)}
                                 className={dangerButtonClass}
                               >
-                                删除
+                                Eliminar
                               </button>
                               <button
                                 type="button"
@@ -413,7 +421,7 @@ export default function TemplatesPage() {
                                 onClick={() => saveTemplate(activeTemplate)}
                                 className={primaryButtonClass}
                               >
-                                {busy === activeTemplate.id ? '保存中…' : '保存模板'}
+                                {busy === activeTemplate.id ? 'Guardando…' : 'Guardar plantilla'}
                               </button>
                             </div>
                           </div>
@@ -422,18 +430,18 @@ export default function TemplatesPage() {
                         <div className="flex flex-1 flex-col gap-s-3">
                           <div className={previewPanelClass}>
                             <p className="mb-s-2 font-mono text-[11px] text-ink-faint uppercase tracking-wider">
-                              模板内容预览
+                              Vista previa del contenido de la plantilla
                             </p>
                             <pre
                               className={`max-h-[360px] whitespace-pre-wrap break-words font-mono text-ink-primary text-xs leading-6 ${previewScrollClass}`}
                             >
-                              {templatePromptText(activeTemplate) || '暂无模板内容'}
+                              {templatePromptText(activeTemplate) || 'Aún no hay contenido en la plantilla'}
                             </pre>
                           </div>
                           {activeTemplate.examples?.length ? (
                             <div className={previewPanelClass}>
                               <p className="mb-s-2 font-mono text-[11px] text-ink-faint uppercase tracking-wider">
-                                示例
+                                Ejemplos
                               </p>
                               <ul
                                 className={`max-h-[160px] list-disc space-y-s-1 pl-s-4 text-ink-muted text-xs ${previewScrollClass}`}
@@ -446,7 +454,7 @@ export default function TemplatesPage() {
                           ) : null}
                           <div className="mt-auto flex items-center justify-between border-border-subtle border-t pt-s-3">
                             <span className="text-ink-muted text-xs">
-                              内置模板不可直接修改，复制后可完整编辑。
+                              Las plantillas integradas no se pueden modificar directamente; cópialas para editarlas por completo.
                             </span>
                             <button
                               type="button"
@@ -454,7 +462,7 @@ export default function TemplatesPage() {
                               onClick={() => copyTemplate(activeTemplate.id)}
                               className={secondaryButtonClass}
                             >
-                              {busy === activeTemplate.id ? '复制中…' : '复制为自定义'}
+                              {busy === activeTemplate.id ? 'Copiando…' : 'Copiar como personalizada'}
                             </button>
                           </div>
                         </div>
@@ -469,12 +477,12 @@ export default function TemplatesPage() {
       </main>
       <ConfirmDialog
         open={deleteTarget !== null}
-        title="删除自定义模板"
+        title="Eliminar plantilla personalizada"
         description={
-          deleteTarget ? `删除「${deleteTarget.name}」？此操作只影响模板库，不会改动历史套包。` : ''
+          deleteTarget ? `¿Eliminar «${deleteTarget.name}»? Esta acción solo afecta la biblioteca de plantillas; los kits del historial no cambian.` : ''
         }
-        cancelLabel="取消"
-        confirmLabel={busy === deleteTarget?.id ? '删除中…' : '确认删除'}
+        cancelLabel="Cancelar"
+        confirmLabel={busy === deleteTarget?.id ? 'Eliminando…' : 'Confirmar eliminación'}
         pending={busy === deleteTarget?.id}
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);

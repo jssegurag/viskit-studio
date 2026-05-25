@@ -10,20 +10,21 @@ import 'react-diff-view/style/index.css';
 export interface DiffPaneProps {
   title: string;
   yaml: string;
-  /** Optional yaml to diff *against*. When provided, the unified diff renders. */
+  /** YAML opcional contra el cual hacer el diff. Cuando se provee, se renderiza el diff unificado. */
   compareTo?: string;
-  /** When true, render an editable textarea over the YAML for "Save merged". */
+  /** Cuando es true, renderiza un textarea editable sobre el YAML para "Save merged". */
   editable?: boolean;
   onChange?: (next: string) => void;
   className?: string;
 }
 
 function buildUnifiedDiff(left: string, right: string): string {
-  // Minimal-overhead diff fabricator: produces a unified-diff-shaped string
-  // by treating every line in `left` as removed and every line in `right`
-  // as added.  Acceptable for our 3-pane UX — left pane is small (<1KB
-  // typical) and we never need a *real* diff algorithm for the wire shape
-  // since react-diff-view only parses, not computes.
+  // Fabricador de diff de mínimo overhead: produce una cadena con forma de
+  // unified-diff tratando cada línea de `left` como eliminada y cada línea
+  // de `right` como agregada. Aceptable para nuestra UX de 3 paneles — el
+  // panel izquierdo es pequeño (<1KB típico) y nunca necesitamos un *verdadero*
+  // algoritmo de diff para la forma cableada porque react-diff-view solo parsea,
+  // no computa.
   const lhs = left.split('\n');
   const rhs = right.split('\n');
   const header = `--- a/config.yaml\n+++ b/config.yaml\n@@ -1,${lhs.length} +1,${rhs.length} @@`;

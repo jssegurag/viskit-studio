@@ -3,11 +3,11 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 
 /**
- * GET /api/kits/{db_kit_id}/meta — Kit-specific retrieval snapshot.
+ * GET /api/kits/{db_kit_id}/meta — snapshot de retrieval específico del Kit.
  *
- * Powers the EPIC-9 Catalog drawer "上次检索到的 bestsellers" subsection. A
- * 404 maps to ``null`` (legacy Kit — no kit_meta sidecar), letting the
- * drawer render its empty-state copy without surfacing the error.
+ * Alimenta la subsección "上次检索到的 bestsellers" del drawer Catalog del EPIC-9.
+ * Un 404 mapea a ``null`` (Kit legacy — sin sidecar kit_meta), permitiendo que el
+ * drawer renderice su copy de empty-state sin propagar el error.
  */
 export interface KitMeta {
   db_kit_id: number;

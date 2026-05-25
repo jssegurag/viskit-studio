@@ -5,15 +5,15 @@ import { create } from 'zustand';
 import type { Command } from '@/lib/editor/types';
 
 /**
- * Bounded-FIFO Command stack for the Text-touchup Editor.
+ * Stack de Commands con FIFO acotado para el editor de retoque de texto.
  *
  * Spec §R2:
- *   - Stack capped at 50; oldest evicted when length would exceed 50.
- *   - `push` clears the redo branch (standard Command-pattern semantics).
- *   - `undo` pops the top of `undoStack` into `redoStack`.
- *   - `redo` pops the top of `redoStack` back into `undoStack`.
- *   - `jumpTo(index)` truncates/rebalances so index is the top of undo.
- *   - In-memory only — never persisted (AC#3 budget: <300ms canvas-only writes).
+ *   - Stack limitado a 50; se desaloja el más viejo cuando length excedería 50.
+ *   - `push` limpia la rama de redo (semántica estándar del patrón Command).
+ *   - `undo` saca el tope de `undoStack` hacia `redoStack`.
+ *   - `redo` saca el tope de `redoStack` de vuelta a `undoStack`.
+ *   - `jumpTo(index)` trunca/rebalancea de modo que index sea el tope de undo.
+ *   - Solo en memoria — nunca persistido (presupuesto AC#3: <300ms escrituras solo de canvas).
  */
 export const HISTORY_CAP = 50;
 
@@ -25,9 +25,9 @@ export interface CommandStackState {
   redo: () => Command | null;
   clear: () => void;
   /**
-   * Set the cursor so that `undoStack[index]` is the new top.
-   * Valid range: `-1` (empty) through `current.length - 1`.
-   * Out-of-range indices are clamped; no-op when already there.
+   * Establece el cursor de modo que `undoStack[index]` sea el nuevo tope.
+   * Rango válido: `-1` (vacío) hasta `current.length - 1`.
+   * Los índices fuera de rango se acotan; no-op cuando ya está allí.
    */
   jumpTo: (index: number) => void;
 }
@@ -38,7 +38,7 @@ export const useCommandStack = create<CommandStackState>((set, get) => ({
   push: (cmd) => {
     set((state) => {
       const next = [...state.undoStack, cmd];
-      // FIFO eviction: drop oldest entries past the cap.
+      // Desalojo FIFO: descartar las entradas más antiguas que excedan el cap.
       while (next.length > HISTORY_CAP) {
         next.shift();
       }

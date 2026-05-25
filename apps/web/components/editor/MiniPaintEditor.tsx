@@ -53,6 +53,21 @@ function ensureMiniPaintTheme(): void {
   document.head.appendChild(link);
 }
 
+function applyMiniPaintLocale(uiLocale: string): void {
+  // miniPaint reads the `language` cookie on startup (see core/base-gui.js
+  // load_translations()). Map the Viskit UI locale to a miniPaint language
+  // code; miniPaint ships translations for es/en/zh and many others.
+  const map: Record<string, string> = { es: 'es', en: 'en', zh: 'zh' };
+  const target = map[uiLocale] ?? 'en';
+  document.cookie = `language=${target}; path=/; SameSite=Lax`;
+  // If miniPaint is already initialised, re-apply the translation directly so
+  // a locale change between client navigations takes effect without reload.
+  const layers = (window as MiniPaintWindow).Layers as
+    | { Base_gui?: { Tools_translate?: { translate: (lang: string) => void } } }
+    | undefined;
+  layers?.Base_gui?.Tools_translate?.translate(target);
+}
+
 function ensureMiniPaintBundle(): Promise<void> {
   const globalWindow = window as MiniPaintWindow;
   globalWindow.__viskit_embedded_minipaint = true;
@@ -140,7 +155,7 @@ function resetMiniPaintRuntime(): void {
 const MiniPaintWorkspace = React.memo(function MiniPaintWorkspace() {
   return (
     <>
-      <nav aria-label="主菜单" className="main_menu" id="main_menu" />
+      <nav aria-label="Menú principal" className="main_menu" id="main_menu" />
       <div className="wrapper">
         <div className="submenu">
           <a className="logo" href="#main_wrapper">
@@ -148,7 +163,7 @@ const MiniPaintWorkspace = React.memo(function MiniPaintWorkspace() {
           </a>
           <div className="block attributes" id="action_attributes" />
           <button className="undo_button" id="undo_button" type="button">
-            <span className="sr_only">撤销</span>
+            <span className="sr_only">Deshacer</span>
           </button>
         </div>
 
@@ -163,7 +178,7 @@ const MiniPaintWorkspace = React.memo(function MiniPaintWorkspace() {
               <div id="mouse" />
               <div className="transparent-grid" id="canvas_minipaint_background" />
               <canvas id="canvas_minipaint">
-                <div className="trn error">你的浏览器不支持 canvas，或 JavaScript 未启用。</div>
+                <div className="trn error">Tu navegador no soporta canvas, o JavaScript está deshabilitado.</div>
               </canvas>
             </div>
           </div>
@@ -278,6 +293,7 @@ export function MiniPaintEditor({ imageId, className }: MiniPaintEditorProps) {
     setSavedImageId(null);
 
     try {
+      applyMiniPaintLocale(locale);
       await ensureMiniPaintBundle();
       const layers = await waitForMiniPaint();
       if (!mountedRef.current || loadSequenceRef.current !== loadId) return;
@@ -444,10 +460,10 @@ export function MiniPaintEditor({ imageId, className }: MiniPaintEditorProps) {
 
       <div className="mobile_menu">
         <button className="left_mobile_menu" id="left_mobile_menu_button" type="button">
-          <span className="sr_only">切换工具栏</span>
+          <span className="sr_only">Alternar barra de herramientas</span>
         </button>
         <button className="right_mobile_menu" id="mobile_menu_button" type="button">
-          <span className="sr_only">切换属性栏</span>
+          <span className="sr_only">Alternar barra de propiedades</span>
         </button>
       </div>
       <div className="hidden" id="tmp" />

@@ -1,11 +1,11 @@
-"""GET /api/queue/active — snapshot of in-process orchestrator state.
+"""GET /api/queue/active — snapshot del estado del orchestrator in-process.
 
-Reads ``app.state.kit_event_bus`` (a :class:`KitEventBus`) and surfaces a list
-of kits currently being generated.  The bus is a thin in-process surface; we
-infer "active" by inspecting which kit_ids have an open queue.  Each entry
-carries a 5-stage progression list (preflight → enqueued → in_progress →
-color_locked → done) so the Dashboard's QueueRow component can render a
-stepper UI.
+Lee ``app.state.kit_event_bus`` (un :class:`KitEventBus`) y expone una lista
+de kits que se están generando actualmente. El bus es una superficie
+delgada in-process; inferimos "active" inspeccionando qué kit_ids tienen una
+cola abierta. Cada entrada lleva una lista de progresión de 5 etapas
+(preflight → enqueued → in_progress → color_locked → done) para que el
+componente QueueRow del Dashboard pueda renderizar una UI tipo stepper.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/api/queue", tags=["queue"])
 
 
 # ---------------------------------------------------------------------------
-# Response models
+# Modelos de respuesta
 # ---------------------------------------------------------------------------
 
 
@@ -41,12 +41,12 @@ class QueueActiveResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Route
+# Ruta
 # ---------------------------------------------------------------------------
 
 
-# Default stage progression — five stages aligned with the orchestrator's
-# publish sequence (see services.imagegen.orchestrator).
+# Progresión de etapas por defecto — cinco etapas alineadas con la secuencia
+# de publicación del orchestrator (ver services.imagegen.orchestrator).
 _STAGE_ORDER: tuple[str, ...] = (
     "preflight",
     "enqueued",
@@ -57,13 +57,13 @@ _STAGE_ORDER: tuple[str, ...] = (
 
 
 def _snapshot_bus(bus: object | None) -> list[QueueJob]:
-    """Best-effort snapshot of currently active kit_ids on the event bus.
+    """Snapshot best-effort de los kit_ids actualmente activos en el event bus.
 
-    The bus keeps an internal ``_queues`` dict keyed by ``kit_id``; we read
-    it under the bus's lock when available, otherwise fall back to an empty
-    list.  This is deliberately conservative: any future bus change that
-    drops ``_queues`` will simply return an empty queue strip rather than
-    crash the dashboard.
+    El bus mantiene un dict interno ``_queues`` indexado por ``kit_id``; lo
+    leemos bajo el lock del bus cuando está disponible, y si no, caemos a
+    una lista vacía. Esto es deliberadamente conservador: cualquier cambio
+    futuro del bus que elimine ``_queues`` simplemente retornará una franja
+    de queue vacía en lugar de crashear el dashboard.
     """
     if bus is None:
         return []
@@ -85,9 +85,10 @@ def _snapshot_bus(bus: object | None) -> list[QueueJob]:
                 sku=None,
                 name=None,
                 locale=None,
-                # All stages flagged active by default — the kit is alive on
-                # the bus but we don't have per-image state without parsing
-                # historic events. Frontend treats this as "in progress".
+                # Todas las etapas marcadas como active por defecto — el kit
+                # está vivo en el bus pero no tenemos estado por imagen sin
+                # parsear los eventos históricos. El frontend lo trata como
+                # "en progreso".
                 stages=["active"] * len(_STAGE_ORDER),
                 current_stage="in_progress",
                 eta_ms=0,
@@ -98,6 +99,6 @@ def _snapshot_bus(bus: object | None) -> list[QueueJob]:
 
 @router.get("/active", response_model=list[QueueJob])
 def get_active_queue(req: Request) -> list[QueueJob]:
-    """Return the snapshot of active kits.  Empty list when idle."""
+    """Retorna el snapshot de kits activos. Lista vacía cuando está ocioso."""
     bus = getattr(req.app.state, "kit_event_bus", None)
     return _snapshot_bus(bus)

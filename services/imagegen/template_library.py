@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from services.imagegen._slot_map import DETAIL_TEMPLATE_BY_ID, HERO_TEMPLATE_BY_ID
 from services.imagegen.template_loader import Template, load_template
 
-Locale = Literal["zh", "en"]
+Locale = Literal["zh", "en", "es"]
 SLOTS: tuple[str, ...] = tuple([f"H{i}" for i in range(1, 6)] + [f"M{i}" for i in range(1, 10)])
 DEFAULT_SCHEME_REF = "builtin:default"
 
@@ -93,7 +93,7 @@ def coerce_custom_template(row: Any) -> Template:
     if not isinstance(examples, list):
         raise TemplateLibraryError("custom template examples must be a list")
     locale = data["locale"]
-    if locale not in {"zh", "en"}:
+    if locale not in {"zh", "en", "es"}:
         raise TemplateLibraryError(f"invalid custom template locale: {locale!r}")
     return Template(
         id=f"custom-{data['id']}",
@@ -121,7 +121,7 @@ def validate_template_payload(
     examples: list[str] | None = None,
     supports_image_reference: bool = False,
 ) -> Template:
-    if locale not in {"zh", "en"}:
+    if locale not in {"zh", "en", "es"}:
         raise TemplateLibraryError("locale must be zh or en")
     if not name.strip():
         raise TemplateLibraryError("name is required")

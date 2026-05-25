@@ -10,18 +10,18 @@ export interface FilterOption<T extends string = string> {
 }
 
 export interface CatalogFiltersProps {
-  /** Status filter — mutually exclusive (or "all") */
+  /** Filtro de estado — mutuamente excluyente (o "todos") */
   status: string | null;
   statusOptions: FilterOption[];
   onStatusChange: (value: string | null) => void;
-  /** Locale filter — mutually exclusive (or "all") */
+  /** Filtro de locale — mutuamente excluyente (o "todos") */
   locale: string | null;
   localeOptions: FilterOption[];
   onLocaleChange: (value: string | null) => void;
-  /** Compliance threshold slider value (0–100) */
+  /** Valor del slider de umbral de cumplimiento (0–100) */
   minScore: number | null;
   onMinScoreChange: (value: number | null) => void;
-  /** "Clear all" resets every filter */
+  /** "Limpiar todo" resetea todos los filtros */
   hasActiveFilters: boolean;
   onClear: () => void;
   labels: {
@@ -33,8 +33,8 @@ export interface CatalogFiltersProps {
   };
 }
 
-/** Generate evenly-spaced compliance thresholds in steps-of-10, plus the raw
- *  custom value if already set. */
+/** Genera umbrales de cumplimiento equiespaciados en pasos de 10, más el valor
+ *  personalizado original si ya está fijado. */
 function scoreOptions(minScore: number | null): number[] {
   const built = [70, 80, 90];
   if (minScore !== null && !built.includes(minScore)) built.push(minScore);
@@ -56,7 +56,7 @@ export function CatalogFilters({
 }: CatalogFiltersProps) {
   return (
     <div className="flex flex-wrap items-center gap-s-3" data-testid="catalog-filters">
-      {/* Status chips */}
+      {/* Chips de estado */}
       <fieldset className="flex items-center gap-s-2">
         <legend className="text-xs font-medium text-ink-muted">{labels.statusLabel}</legend>
         <div className="flex flex-wrap gap-s-1">
@@ -76,7 +76,7 @@ export function CatalogFilters({
         </div>
       </fieldset>
 
-      {/* Locale chips */}
+      {/* Chips de locale */}
       <fieldset className="flex items-center gap-s-2">
         <legend className="text-xs font-medium text-ink-muted">{labels.localeLabel}</legend>
         <div className="flex flex-wrap gap-s-1">
@@ -96,7 +96,7 @@ export function CatalogFilters({
         </div>
       </fieldset>
 
-      {/* Compliance score threshold chips */}
+      {/* Chips de umbral de puntaje de cumplimiento */}
       <fieldset className="flex items-center gap-s-2">
         <legend className="text-xs font-medium text-ink-muted">{labels.minScoreLabel}</legend>
         <div className="flex flex-wrap gap-s-1">
@@ -116,7 +116,7 @@ export function CatalogFilters({
         </div>
       </fieldset>
 
-      {/* Clear all */}
+      {/* Limpiar todo */}
       {hasActiveFilters ? (
         <button
           type="button"

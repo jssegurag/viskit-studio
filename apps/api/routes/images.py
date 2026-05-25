@@ -1,4 +1,4 @@
-"""POST/GET /api/images/{image_id}/... — Editor backend routes (EPIC-5)."""
+"""POST/GET /api/images/{image_id}/... — rutas del backend del Editor (EPIC-5)."""
 from __future__ import annotations
 
 import asyncio
@@ -24,18 +24,20 @@ from apps.api.lib.db import generated_assets_use_text_ids, get_session, json_par
 
 router = APIRouter(prefix="/api/images", tags=["editor"])
 
-# Canonical image id contract shared by catalog, editor, and API routes.
-# v1 supports:
-# - kit-slot:<marketing_kit_id>:<H1-H5|M1-M9> for current kit slot images
-# - asset:<generated_asset_id> for standalone generated/edited assets
-# Future job-output ids should use the same no-slash, URL-segment-safe style.
+# Contrato canónico de image-id compartido por el catálogo, el editor y las
+# rutas de la API. v1 soporta:
+# - kit-slot:<marketing_kit_id>:<H1-H5|M1-M9> para imágenes de slot del kit actual
+# - asset:<generated_asset_id> para assets independientes generados/editados
+# Los futuros ids de salidas de jobs deben seguir el mismo estilo sin barras,
+# seguro como segmento de URL.
 _KIT_SLOT_RE = re.compile(r"^kit-slot:(?P<kit_id>\d+):(?P<slot_id>H[1-5]|M[1-9])$")
 _ASSET_RE = re.compile(r"^asset:(?P<asset_id>[A-Za-z0-9_-]{1,80})$")
 _EDIT_RESULT_RE = re.compile(r"^edit-result:(?P<result_id>[A-Za-z0-9_-]{1,64})$")
 
-# In-memory OCR cache per image_id. Reset on process restart — acceptable for MVP.
+# Caché OCR en memoria por image_id. Se reinicia con cada restart del proceso —
+# aceptable para el MVP.
 _OCR_CACHE: dict[str, dict[str, Any]] = {}
-# In-memory inpaint jobs registry (job_id -> asyncio.Queue of SSE events)
+# Registro en memoria de jobs de inpaint (job_id -> asyncio.Queue de eventos SSE)
 _INPAINT_JOBS: dict[str, asyncio.Queue[dict[str, Any]]] = {}
 _EDITOR_PROJECT_SCHEMA_VERSION = 1
 _MAX_EDITOR_PROJECT_BYTES = 2 * 1024 * 1024
@@ -450,8 +452,9 @@ class EditRequest(BaseModel):
     kit_id: str | None = Field(
         default=None,
         pattern=r"^[A-Za-z0-9_-]{1,64}$",
-        description="Optional kit id for local edit context; "
-        "safe-character allowlist keeps sidecar references portable.",
+        description="Id de kit opcional para el contexto de edición local; "
+        "el allowlist de caracteres seguros mantiene portables las referencias "
+        "laterales.",
     )
 
 
@@ -485,17 +488,17 @@ class SaveImageResponse(BaseModel):
 
 
 class EditorProjectSaveRequest(BaseModel):
-    document: dict[str, Any] = Field(description="Versioned ViskitEditorDocument JSON object")
+    document: dict[str, Any] = Field(description="Objeto JSON ViskitEditorDocument versionado")
     source_image_ref: str | None = Field(
         default=None,
         max_length=120,
         pattern=r"^[A-Za-z0-9_-]+$",
-        description="Optional source_images.id backing this project import.",
+        description="source_images.id opcional que respalda esta importación del proyecto.",
     )
     expected_revision: int | None = Field(
         default=None,
         ge=1,
-        description="Optimistic concurrency guard; 409 when it differs from stored revision.",
+        description="Guarda de concurrencia optimista; 409 si difiere de la revisión almacenada.",
     )
 
 
@@ -562,8 +565,8 @@ def _save_editor_project(
     body: EditorProjectSaveRequest,
     session: Session,
 ) -> EditorProjectResponse:
-    # Validate the canonical image-id contract and stored path allowlist before
-    # accepting project JSON for this target.
+    # Valida el contrato canónico de image-id y el allowlist de paths
+    # almacenados antes de aceptar el JSON del proyecto para este objetivo.
     _resolve_image_target(image_id, session)
     _validate_source_image_ref(session, body.source_image_ref)
 
@@ -636,7 +639,7 @@ def get_editor_project(
     image_id: str,
     session: Annotated[Session, Depends(get_session)],
 ) -> EditorProjectResponse:
-    """Return the saved Viskit editor project JSON for a canonical image id."""
+    """Retorna el JSON del proyecto Viskit Editor guardado para un image id canónico."""
     _resolve_image_target(image_id, session)
     row = _editor_project_row(session, image_id)
     if row is None:
@@ -649,7 +652,7 @@ def export_editor_project(
     image_id: str,
     session: Annotated[Session, Depends(get_session)],
 ) -> Response:
-    """Download the saved editor project as project JSON."""
+    """Descarga el proyecto guardado del editor como JSON de proyecto."""
     _resolve_image_target(image_id, session)
     row = _editor_project_row(session, image_id)
     if row is None:
@@ -672,7 +675,7 @@ def put_editor_project(
     body: EditorProjectSaveRequest,
     session: Annotated[Session, Depends(get_session)],
 ) -> EditorProjectResponse:
-    """Create or replace the persisted project JSON for a canonical image id."""
+    """Crea o reemplaza el JSON del proyecto persistido para un image id canónico."""
     return _save_editor_project(image_id=image_id, body=body, session=session)
 
 
@@ -682,7 +685,7 @@ def import_editor_project(
     body: EditorProjectSaveRequest,
     session: Annotated[Session, Depends(get_session)],
 ) -> EditorProjectResponse:
-    """Import project JSON into the persisted editor state for this image."""
+    """Importa el JSON del proyecto al estado persistido del editor para esta imagen."""
     return _save_editor_project(image_id=image_id, body=body, session=session)
 
 
@@ -717,9 +720,9 @@ async def ocr_image(
     try:
         boxes = await asyncio.to_thread(detect_text_boxes, image_bytes)
     except OcrUnavailableError:
-        # OCR is an optional local enhancement. The editor must still open and
-        # allow manual text/inpaint editing on a fresh clone without the heavy
-        # PaddleOCR runtime installed.
+        # OCR es una mejora local opcional. El editor debe seguir abriendo y
+        # permitiendo edición manual de texto/inpaint en un clon nuevo sin
+        # tener instalado el pesado runtime de PaddleOCR.
         boxes = []
         engine = "none"
         version = "paddleocr-not-installed"
@@ -749,7 +752,7 @@ async def start_edit(image_id: str, body: EditRequest, request: Request) -> Edit
     job_id = f"job-{uuid.uuid4().hex[:12]}"
     queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
     _INPAINT_JOBS[job_id] = queue
-    # Kick off background task.
+    # Inicia la tarea en segundo plano.
     loop = asyncio.get_running_loop()
     loop.create_task(_run_inpaint(request, image_id, body, job_id, queue))
     return EditAccepted(job_id=job_id)
@@ -883,7 +886,7 @@ async def _run_inpaint(
     except asyncio.CancelledError:
         await queue.put({"event": "aborted", "data": {"job_id": job_id}})
         raise
-    except Exception as exc:  # surface error to SSE consumer
+    except Exception as exc:  # expone el error al consumidor SSE
         await queue.put({"event": "error", "data": {"job_id": job_id, "message": str(exc)}})
     finally:
         await queue.put({"event": "_close", "data": {}})
@@ -917,7 +920,7 @@ def save_edited_image(
     body: SaveImageRequest,
     session: Annotated[Session, Depends(get_session)],
 ) -> SaveImageResponse:
-    """Persist an edit result via an explicit replace-or-copy choice."""
+    """Persiste un resultado de edición mediante una elección explícita de reemplazar-o-copiar."""
     target = _resolve_image_target(image_id, session)
     edit_path = _resolve_edit_result(session, body.edit_result_ref)
     if body.mode == "replace":

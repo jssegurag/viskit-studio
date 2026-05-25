@@ -1,4 +1,4 @@
-"""Shared helpers for durable generation-job routes."""
+"""Utilidades compartidas para las rutas de jobs de generación durables."""
 
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def validate_image_id(image_id: str) -> str:
 
 
 def mark_stale_generation_jobs_interrupted() -> None:
-    """Expose pre-startup in-flight rows as interrupted instead of running forever."""
+    """Marca como interrumpidas las filas en curso previas al arranque, en lugar de dejarlas corriendo indefinidamente."""
     from apps.api.lib.db import session_scope
 
     with session_scope() as session:
@@ -71,7 +71,7 @@ def mark_stale_generation_jobs_interrupted() -> None:
 
 
 def resolve_stored_path(path_value: str) -> Path:
-    """Resolve a DB-stored path relative to repo root."""
+    """Resuelve una ruta almacenada en la BD respecto a la raíz del repositorio."""
     candidate = Path(path_value)
     return candidate if candidate.is_absolute() else repo_root() / candidate
 

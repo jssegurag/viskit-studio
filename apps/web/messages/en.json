@@ -346,6 +346,7 @@
       "locale_label": "Locale",
       "locale_zh": "Chinese",
       "locale_en": "English",
+      "locale_es": "Spanish",
       "required_hint": "Required",
       "price_hint": "Must be greater than 0"
     },
@@ -433,6 +434,7 @@
     "export_preset_hint": "Sets the default platform for future specs and export formats; it does not export a file now",
     "locale_zh": "Chinese",
     "locale_en": "English",
+    "locale_es": "Spanish",
     "preset_taobao_v2": "Taobao v2",
     "preset_tmall": "Tmall",
     "preset_generic_v1": "Generic v1",
@@ -457,6 +459,7 @@
     "category_amazon_hero": "Amazon hero",
     "locale_zh": "ZH",
     "locale_en": "EN",
+    "locale_es": "ES",
     "thumbnail_placeholder": "No preview",
     "tags_more_pattern": "+{count} more"
   }

@@ -17,11 +17,11 @@ export interface KPICardProps {
 }
 
 /**
- * KPICard — Dashboard weekly-pulse strip cell.
+ * KPICard — celda de la tira "weekly-pulse" del Dashboard.
  *
- * Color is left to Tailwind tokens via the sparkline color prop; "downward"
- * deltas (e.g. cost going down is good) flip the accent semantic from
- * `text-success` to `text-warning` based on the `downward` hint.
+ * El color se delega a los tokens de Tailwind vía el prop color del sparkline;
+ * los deltas "downward" (p. ej. costo a la baja es bueno) invierten la semántica
+ * del acento de `text-success` a `text-warning` según el hint `downward`.
  */
 export function KPICard({
   label,
@@ -33,8 +33,8 @@ export function KPICard({
   downward,
   className,
 }: KPICardProps) {
-  // Treat downward as "good" semantically when the metric should fall (cost,
-  // edit time); positive when delta starts with '+', negative when '-'.
+  // Tratar "downward" como "bueno" semánticamente cuando la métrica debería caer
+  // (costo, tiempo de edición); positivo cuando delta empieza con '+', negativo cuando con '-'.
   const deltaCls =
     delta?.startsWith('-') || delta?.startsWith('−')
       ? downward

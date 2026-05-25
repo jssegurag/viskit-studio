@@ -18,7 +18,7 @@ const FIELD_HEAD_CLS = 'font-mono uppercase tracking-wider text-ink-faint';
 const FIELD_INPUT_CLS =
   'rounded-input border border-border-subtle bg-surface-02 px-s-3 py-s-2 text-sm text-ink-primary';
 
-type LocaleOpt = 'zh' | 'en';
+type LocaleOpt = 'zh' | 'en' | 'es';
 type PresetOpt = 'taobao_v2' | 'tmall' | 'generic_v1';
 
 interface FormState {
@@ -69,7 +69,7 @@ export default function SettingsPage() {
     null
   );
 
-  // Seed form + baseline whenever the upstream query lands.
+  // Sembrar form + baseline cada vez que aterriza la query upstream.
   React.useEffect(() => {
     if (query.data) {
       const next = settingsToForm(query.data);

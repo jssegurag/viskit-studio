@@ -1,10 +1,10 @@
-"""Slot id → template id mapping (shared by single_gen + orchestrator).
+"""Mapping de slot id → template id (compartido por single_gen + orchestrator).
 
-The mapping is hard-coded for v1; lifting it into ``config.yaml`` for
-operator A/B selection is deferred to EPIC-9 per the EPIC-4A architect
-review nit N3.  Both :mod:`services.imagegen.single_gen` and
-:mod:`services.imagegen.orchestrator` import from here so the two paths
-stay in lockstep.
+El mapping está hardcodeado para v1; llevarlo a ``config.yaml`` para
+selección A/B del operador se difiere a EPIC-9 según el nit N3 del review
+de arquitectura de EPIC-4A. Tanto :mod:`services.imagegen.single_gen` como
+:mod:`services.imagegen.orchestrator` importan desde aquí para que los
+dos caminos queden en lockstep.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ DETAIL_TEMPLATE_BY_ID: dict[str, str] = {
 
 
 def load_template_for_section(
-    section_id: str, locale: Literal["zh", "en"]
+    section_id: str, locale: Literal["zh", "en", "es"]
 ) -> Template:
     if section_id in HERO_TEMPLATE_BY_ID:
         return load_template(HERO_TEMPLATE_BY_ID[section_id], locale=locale)

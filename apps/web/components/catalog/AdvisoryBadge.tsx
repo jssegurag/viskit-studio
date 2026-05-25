@@ -1,11 +1,11 @@
 import { cn } from '@/lib/utils';
 
 /**
- * Surfaces ADR-009 advisory state: en-locale kits run under
- * warning-only compliance, so the Catalog has to make that visible at a
- * glance (plan AC #3: "advisory=true kits are surfaced clearly").
+ * Expone el estado advisory del ADR-009: los kits con locale en corren bajo
+ * compliance warning-only, por lo que el Catalog debe hacerlo visible de un
+ * vistazo (plan AC #3: "los kits con advisory=true se exponen claramente").
  *
- * Pure presentational — the parent decides whether to render based on
+ * Puramente presentacional — el padre decide si renderizar según
  * `kit.locale` ∈ {'en', 'en-US', ...}.
  */
 export function AdvisoryBadge({ label, className }: { label: string; className?: string }) {

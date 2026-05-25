@@ -54,7 +54,7 @@ class KitGenerationInputs:
     brand_color_hex: str
     style_prompt: str
     output_dir: Path
-    locale: Literal["zh", "en"]
+    locale: Literal["zh", "en", "es"]
     template_by_section: dict[str, Template] | None = None
     template_snapshot: dict[str, object] | None = None
 

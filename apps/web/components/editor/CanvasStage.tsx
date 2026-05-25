@@ -36,27 +36,28 @@ export interface CanvasStageProps {
   width?: number;
   height?: number;
   className?: string;
-  /** Current active tool; mask drag is only armed when this is 'inpaint'. */
+  /** Herramienta activa actual; el arrastre de máscara solo se activa cuando es 'inpaint'. */
   activeTool?: EditorActiveTool;
-  /** Fired on mouse-up after a mask rect is committed (or `null` on clear). */
+  /** Se dispara en mouse-up cuando se confirma un rectángulo de máscara (o `null` al limpiar). */
   onMaskChange?: (box: MaskBox | null) => void;
-  /** Fired when a local canvas edit needs explicit save. */
+  /** Se dispara cuando una edición local del canvas requiere un guardado explícito. */
   onLocalEdit?: () => void;
-  /** Fired when Fabric layer membership or layer metadata changes. */
+  /** Se dispara cuando cambia la composición de capas o los metadatos de capa de Fabric. */
   onLayersChange?: (layers: EditorLayerSummary[]) => void;
-  /** Fired when Fabric active selection changes. */
+  /** Se dispara cuando cambia la selección activa de Fabric. */
   onSelectionChange?: (layerId: string | null) => void;
-  /** Visible operator feedback when the base image cannot be loaded into Fabric. */
+  /** Feedback visible para el operador cuando la imagen base no puede cargarse en Fabric. */
   imageLoadErrorLabel?: string;
 }
 
 /**
- * fabric.js@6 canvas host for the image editor.
+ * Host de canvas con fabric.js@6 para el editor de imágenes.
  *
- * Consumers must import this via `next/dynamic` with `ssr: false`
- * (fabric.js touches `document` at module-init time). Dynamic-import
- * wiring lives in US-010 (`EditorRoot`); this file deliberately
- * does NOT default-export so it can never become a Next.js route entry.
+ * Los consumidores deben importarlo vía `next/dynamic` con `ssr: false`
+ * (fabric.js toca `document` en la inicialización del módulo). El cableado
+ * de import dinámico vive en US-010 (`EditorRoot`); este archivo
+ * deliberadamente NO usa default-export para que nunca pueda convertirse
+ * en una entrada de ruta de Next.js.
  */
 export const CanvasStage = React.forwardRef<CanvasStageHandle, CanvasStageProps>(
   function CanvasStage(
@@ -77,11 +78,11 @@ export const CanvasStage = React.forwardRef<CanvasStageHandle, CanvasStageProps>
   ) {
     const canvasElRef = React.useRef<HTMLCanvasElement | null>(null);
     const fabricRef = React.useRef<fabric.Canvas | null>(null);
-    /** Committed mask rectangle (after mouse-up); cleared on `clearMaskRect()`. */
+    /** Rectángulo de máscara confirmado (tras mouse-up); se limpia con `clearMaskRect()`. */
     const maskRectRef = React.useRef<fabric.Rect | null>(null);
-    /** Latest activeTool — read inside fabric handlers (kept out of useEffect deps). */
+    /** Último activeTool — se lee dentro de los handlers de fabric (fuera de las deps de useEffect). */
     const activeToolRef = React.useRef<EditorActiveTool>(activeTool ?? null);
-    /** Latest onMaskChange — read inside fabric handlers (kept out of useEffect deps). */
+    /** Último onMaskChange — se lee dentro de los handlers de fabric (fuera de las deps de useEffect). */
     const onMaskChangeRef = React.useRef<typeof onMaskChange>(onMaskChange);
     const onLocalEditRef = React.useRef<typeof onLocalEdit>(onLocalEdit);
     const onLayersChangeRef = React.useRef<typeof onLayersChange>(onLayersChange);
@@ -90,10 +91,10 @@ export const CanvasStage = React.forwardRef<CanvasStageHandle, CanvasStageProps>
     const [imageLoadStatus, setImageLoadStatus] = React.useState<CanvasImageLoadStatus>('loading');
     const [imageLoadError, setImageLoadError] = React.useState<string | null>(null);
     /**
-     * Mount guard ref — required to keep `new fabric.Canvas(...)` from running
-     * twice under React 18 `<StrictMode>` double-mount. The cleanup branch
-     * resets the guard to `false` so that legitimate unmount → remount (e.g.
-     * HMR) still re-constructs cleanly.
+     * Ref de guarda de montaje — necesario para evitar que `new fabric.Canvas(...)`
+     * se ejecute dos veces bajo el doble montaje de `<StrictMode>` de React 18.
+     * La rama de cleanup resetea la guarda a `false` para que un unmount → remount
+     * legítimo (p. ej. HMR) siga re-construyendo limpiamente.
      */
     const initRef = React.useRef(false);
 
@@ -733,18 +734,19 @@ export const CanvasStage = React.forwardRef<CanvasStageHandle, CanvasStageProps>
       setImageLoadError(null);
 
       /**
-       * §R7 quirk: under React 18 `<StrictMode>` the cleanup of the first mount
-       * runs synchronously between the synthetic double-mount. If we constructed
-       * fabric eagerly and disposed in cleanup, StrictMode would yield
-       * construct=2 / dispose=2 (one mid-cycle, one final). AC#6 requires
-       * exactly construct=1 / dispose=1.
+       * Particularidad §R7: bajo `<StrictMode>` de React 18 el cleanup del primer
+       * montaje corre sincrónicamente entre el doble montaje sintético. Si
+       * construimos fabric ansiosamente y lo desechamos en el cleanup, StrictMode
+       * produciría construct=2 / dispose=2 (uno a mitad de ciclo, uno final).
+       * AC#6 requiere exactamente construct=1 / dispose=1.
        *
-       * Resolution: defer construction by one microtask (rAF when available),
-       * gated by a `cancelled` flag. The synthetic StrictMode cleanup flips
-       * `cancelled = true` before fabric is ever instantiated, so the second
-       * mount short-circuits via `initRef.current === true` (refs persist
-       * across the StrictMode double-effect) and we end up with exactly one
-       * live canvas at mount and exactly one dispose at unmount.
+       * Resolución: diferir la construcción por un microtask (rAF cuando esté
+       * disponible), gobernado por una bandera `cancelled`. El cleanup sintético
+       * de StrictMode pone `cancelled = true` antes de que fabric llegue a
+       * instanciarse, por lo que el segundo montaje hace short-circuit vía
+       * `initRef.current === true` (las refs persisten a través del doble efecto
+       * de StrictMode) y terminamos con exactamente un canvas vivo al montar
+       * y exactamente un dispose al desmontar.
        */
       let cancelled = false;
       let raf: number | null = null;
@@ -774,15 +776,15 @@ export const CanvasStage = React.forwardRef<CanvasStageHandle, CanvasStageProps>
               : 'move';
         fab.selection = activeToolRef.current !== 'inpaint';
 
-        // Per §R7: imperative-only event handlers — NO setState during
-        // drag/scale, NO startTransition. Fabric drives its own 60fps render
-        // loop. We track a `pendingOp` flag set inside the imperative handlers
-        // and commit exactly ONE snapshot on `mouse:up`.
+        // Según §R7: handlers de eventos solo imperativos — SIN setState durante
+        // drag/scale, SIN startTransition. Fabric maneja su propio loop de render
+        // a 60fps. Rastreamos una bandera `pendingOp` puesta dentro de los handlers
+        // imperativos y hacemos commit de exactamente UN snapshot en `mouse:up`.
         let pendingOp: OpType | null = null;
 
-        // Mask-drag state — only used when activeTool === 'inpaint' and no
-        // committed mask exists yet. Drag below MIN_MASK_PX in either axis
-        // is discarded as a stray click.
+        // Estado de arrastre de máscara — solo se usa cuando activeTool === 'inpaint' y aún
+        // no existe una máscara confirmada. Un arrastre menor a MIN_MASK_PX en cualquier eje
+        // se descarta como un clic accidental.
         const MIN_MASK_PX = 4;
         let drawingMask = false;
         let dragStart: { x: number; y: number } | null = null;
@@ -805,7 +807,7 @@ export const CanvasStage = React.forwardRef<CanvasStageHandle, CanvasStageProps>
             return;
           }
           if (tool !== 'inpaint') return;
-          if (maskRectRef.current) return; // committed mask exists — block re-draw
+          if (maskRectRef.current) return; // ya existe una máscara confirmada — bloquear redibujado
           const p = fab.getPointer(e.e);
           drawingMask = true;
           dragStart = { x: p.x, y: p.y };
@@ -864,10 +866,10 @@ export const CanvasStage = React.forwardRef<CanvasStageHandle, CanvasStageProps>
             return;
           }
           if (!pendingOp) return;
-          // `toObject(['customProps'])` lets us extend the schema later without
-          // bumping the Command shape; stringify keeps `Command.snapshot_json`
-          // a plain string per §R2. (fabric@6 typed `toJSON()` as zero-arg; the
-          // propertiesToInclude array now lives on `toObject`.)
+          // `toObject(['customProps'])` permite extender el esquema más adelante sin
+          // cambiar la forma de Command; stringify mantiene `Command.snapshot_json`
+          // como un string plano según §R2. (fabric@6 tipa `toJSON()` como cero-args;
+          // el array propertiesToInclude ahora vive en `toObject`.)
           const json = fab.toObject(['customProps']);
           useCommandStack.getState().push({
             id: `${imageId}-${Date.now()}`,
@@ -899,7 +901,7 @@ export const CanvasStage = React.forwardRef<CanvasStageHandle, CanvasStageProps>
 
         fabric.FabricImage.fromURL(imageUrl, { crossOrigin: 'anonymous' })
           .then((img) => {
-            if (!fabricRef.current) return; // unmounted during async load
+            if (!fabricRef.current) return; // desmontado durante la carga asíncrona
             fab.backgroundImage = img;
             baselineSnapshotRef.current = JSON.stringify(fab.toObject(['customProps']));
             setImageLoadStatus('ready');

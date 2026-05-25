@@ -9,11 +9,11 @@ import { WorkspaceReadyCard } from '@/components/onboarding/workspace-ready-card
 
 export default function OnboardingPage() {
   const t = useTranslations('onboarding');
-  const locale = useLocale() as 'zh' | 'en';
+  const locale = useLocale() as 'zh' | 'en' | 'es';
   const prefix = locale === 'zh' ? '' : `/${locale}`;
   return (
     <main className="grid min-h-screen grid-cols-1 bg-ink-base lg:grid-cols-[1fr_480px]">
-      {/* Left — hero copy + CTAs */}
+      {/* Izquierda — copy hero + CTAs */}
       <section aria-label={t('page_title')} className="flex flex-col gap-s-6 p-s-7">
         <header className="flex flex-col gap-s-3">
           <span className="font-mono text-xs uppercase tracking-wider text-ink-faint">
@@ -51,7 +51,7 @@ export default function OnboardingPage() {
           </li>
         </ul>
       </section>
-      {/* Right — workspace preview placeholder */}
+      {/* Derecha — placeholder de preview del workspace */}
       <aside
         aria-label="Sample preview"
         className="hidden flex-col gap-s-4 border-l border-border-subtle bg-surface-01 p-s-7 lg:flex"

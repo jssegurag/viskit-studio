@@ -10,10 +10,10 @@ import { SIDEBAR_NAV_ITEMS } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 
 function isActive(href: string, pathname: string, locale: string): boolean {
-  // pathname comes from next/navigation as either '/dashboard' (default zh,
-  // localePrefix='as-needed') or '/<locale>/dashboard' (en).
-  // Strict equality at locale boundaries — endsWith would falsely match
-  // '/templates/dashboard' against '/dashboard' when nested routes land.
+  // pathname llega desde next/navigation como '/dashboard' (zh por defecto,
+  // localePrefix='as-needed') o '/<locale>/dashboard' (en).
+  // Igualdad estricta en los límites de locale — endsWith haría match falso
+  // de '/templates/dashboard' contra '/dashboard' cuando aterricen rutas anidadas.
   return pathname === href || pathname === `/${locale}${href}`;
 }
 

@@ -15,7 +15,7 @@ import type {
 } from '@/lib/generation/types';
 import { cn } from '@/lib/utils';
 
-type SupportedLocale = 'zh' | 'en';
+type SupportedLocale = 'zh' | 'en' | 'es';
 
 export function isGenerationJobActive(status: GenerationJobStatus): boolean {
   return (

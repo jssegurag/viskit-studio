@@ -1,9 +1,9 @@
-"""Shared SQLAlchemy declarative Base for all apps/api ORM models.
+"""Base declarativa de SQLAlchemy compartida para todos los modelos ORM de apps/api.
 
-A single `Base` instance is required so that `Base.metadata` collects every
-mapped class — separate `Base` declarations per model file silently produce
-independent metadata registries, breaking future relationships and any
-schema-wide operations like `metadata.create_all()`.
+Se requiere una única instancia de `Base` para que `Base.metadata` recopile cada
+clase mapeada — declaraciones separadas de `Base` por archivo de modelo producen
+silenciosamente registros de metadata independientes, rompiendo relaciones
+futuras y cualquier operación a nivel de esquema como `metadata.create_all()`.
 """
 
 from __future__ import annotations

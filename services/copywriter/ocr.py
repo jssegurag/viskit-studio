@@ -1,13 +1,13 @@
-"""Vision-LLM-backed OCR wrapper.
+"""Wrapper de OCR respaldado por Vision-LLM.
 
-Calls the ``vision`` provider role with ``tool_use=True`` to extract on-image
-text as structured :class:`TextBox` rows.  Falls back to line-splitting a
-plain-text response when the adapter does not emit a ``structured`` payload
-(e.g. providers without tool-use yet).
+Llama al rol de provider ``vision`` con ``tool_use=True`` para extraer texto
+sobre la imagen como filas estructuradas :class:`TextBox`. Cae a partir
+líneas de una respuesta en texto plano cuando el adapter no emite un payload
+``structured`` (ej. providers que aún no soportan tool-use).
 
-The OCR wrapper is intentionally decoupled from the SOP pipeline — the
-copywriter route invokes it directly when it needs to OCR a reference image
-supplied with the kit brief.
+El wrapper de OCR está intencionalmente desacoplado del pipeline de la SOP —
+la ruta del copywriter lo invoca directamente cuando necesita hacer OCR a
+una imagen de referencia provista con el brief del kit.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class TextBox:
-    """One on-image text region detected by the OCR pass."""
+    """Una región de texto sobre la imagen detectada por la pasada de OCR."""
 
     content: str
     bbox: tuple[int, int, int, int] | None
@@ -33,7 +33,7 @@ class TextBox:
 
 @dataclass(frozen=True, slots=True)
 class OcrResult:
-    """Aggregated OCR extraction result."""
+    """Resultado agregado de la extracción OCR."""
 
     text_boxes: tuple[TextBox, ...]
     raw_response: dict[str, Any]
@@ -99,17 +99,18 @@ def extract_text(
     registry: Any,
     prompt_hint: str = "",
 ) -> OcrResult:
-    """Run OCR over *image* via the ``vision`` provider role.
+    """Ejecuta OCR sobre *image* vía el rol de provider ``vision``.
 
     Args:
-        image: image bytes or a URL/data-URI string accepted by the adapter.
-        registry: registry-like object exposing ``get(role)``.
-        prompt_hint: optional extra instruction appended to the default
-            OCR prompt (e.g. "Focus on the product label only.").
+        image: bytes de la imagen o un string de URL/data-URI aceptado por
+            el adapter.
+        registry: objeto tipo registry que expone ``get(role)``.
+        prompt_hint: instrucción extra opcional añadida al prompt de OCR
+            por defecto (ej. "Focus on the product label only.").
 
     Returns:
-        :class:`OcrResult` with the parsed text boxes and the raw adapter
-        response dict for traceability.
+        :class:`OcrResult` con las cajas de texto parseadas y el dict
+        crudo de respuesta del adapter para trazabilidad.
     """
     adapter = registry.get("vision")
     prompt = _OCR_PROMPT

@@ -1,11 +1,12 @@
-"""POST /api/kits/{kit_id}/generate — sequential 14-image kit generation.
+"""POST /api/kits/{kit_id}/generate — generación secuencial del kit de 14 imágenes.
 
-Wraps :func:`services.imagegen.single_gen.generate_kit`.  Enforces the
-"retrieval must precede generation" invariant (Principle 2) by refusing
-requests whose ``style_prompt`` is null or empty (HTTP 409).
+Envuelve a :func:`services.imagegen.single_gen.generate_kit`. Aplica el
+invariante "la recuperación debe preceder a la generación" (Principio 2)
+rechazando solicitudes cuyo ``style_prompt`` sea nulo o vacío (HTTP 409).
 
-EPIC-4B also exposes GET /api/kits/{kit_id}/events as a server-sent-events
-channel backed by :class:`services.imagegen.orchestrator.KitEventBus`.
+EPIC-4B también expone GET /api/kits/{kit_id}/events como canal
+server-sent-events respaldado por
+:class:`services.imagegen.orchestrator.KitEventBus`.
 """
 
 from __future__ import annotations
@@ -46,27 +47,28 @@ logger = logging.getLogger(__name__)
 
 
 def _output_dir() -> Path:
-    """Resolve the kit output root.
+    """Resuelve la raíz de salida del kit.
 
-    Reads ``IMAGEGEN_OUTPUT_DIR`` at request-time so tests can ``monkeypatch.setenv``
-    without re-importing the module.  Default is ``data/imagegen`` under the
-    repo's working directory.
+    Lee ``IMAGEGEN_OUTPUT_DIR`` en tiempo de request para que los tests puedan
+    usar ``monkeypatch.setenv`` sin reimportar el módulo. Por defecto es
+    ``data/imagegen`` bajo el directorio de trabajo del repositorio.
     """
     return Path(os.environ.get("IMAGEGEN_OUTPUT_DIR", "data/imagegen"))
 
 
 def _thumb_base() -> Path:
-    # Repo root — relative png_paths in DB resolve here. Tests monkeypatch
-    # this to point at a tmp_path so they can stage real files.
+    # Raíz del repo — los png_path relativos en la BD se resuelven aquí. Los
+    # tests parchean esto vía monkeypatch para apuntar a un tmp_path y poder
+    # preparar archivos reales.
     return Path(__file__).resolve().parents[3]
 
 
 def _thumb_if_exists(png_path: str | None) -> str | None:
-    """Return a browser-fetchable thumbnail URL when the file exists, else None.
+    """Retorna una URL de thumbnail consumible por el navegador cuando el archivo existe, si no None.
 
-    The catalog list endpoint advertises ``thumbs`` as URLs the browser can
-    fetch; dangling DB rows (seed placeholders, half-completed generates)
-    would otherwise surface as broken images.
+    El endpoint que lista el catálogo expone ``thumbs`` como URLs que el
+    navegador puede descargar; las filas huérfanas en la BD (placeholders de
+    seed, generaciones a medias) si no aparecerían como imágenes rotas.
     """
     if not png_path:
         return None
@@ -97,7 +99,7 @@ def _thumb_if_exists(png_path: str | None) -> str | None:
 
 
 def _resolve_generated_png(png_path: str | None) -> Path | None:
-    """Resolve a stored png_path only when it stays inside imagegen/kits."""
+    """Resuelve un png_path almacenado solo si permanece dentro de imagegen/kits."""
     if not png_path:
         return None
     candidate = Path(png_path)
@@ -186,7 +188,7 @@ def _read_compliance_score(path: Path) -> int | None:
 
 
 # ---------------------------------------------------------------------------
-# Request / response models
+# Modelos de request / response
 # ---------------------------------------------------------------------------
 
 
@@ -199,14 +201,15 @@ class SkuMetaIn(BaseModel):
     price: float
 
 
-# ON CONFLICT (sku) DO NOTHING means an existing catalog row's name wins —
-# _synthesize_name only runs when name is absent from the incoming payload.
+# ON CONFLICT (sku) DO NOTHING significa que el name de la fila existente en el
+# catálogo gana — _synthesize_name solo corre cuando name está ausente del
+# payload entrante.
 def _synthesize_name(brand: str, category: str, sku: str) -> str:
-    """Synthesize a meaningful product name from brand/category/sku.
+    """Sintetiza un nombre de producto significativo a partir de brand/category/sku.
 
-    Priority: ``f"{brand} {category}"`` → ``f"{category}"`` → ``f"KIT-{sku[-6:]}"``.
-    The name is NEVER the literal "未命名套包" — that string must not reach
-    product_catalogs.name because Dashboard/Catalog list surfaces it directly.
+    Prioridad: ``f"{brand} {category}"`` → ``f"{category}"`` → ``f"KIT-{sku[-6:]}"``.
+    El name NUNCA es el literal "未命名套包" — esa cadena no debe llegar a
+    product_catalogs.name porque Dashboard/Catalog la muestran directamente.
     """
     if brand and category:
         return f"{brand} {category}".strip()
@@ -222,8 +225,9 @@ class SellingPointIn(BaseModel):
 
 
 class ThreePieceIn(BaseModel):
-    # ``copy`` collides with BaseModel.copy() — store as ``copy_text`` and
-    # alias to the public JSON key "copy" so the wire format stays stable.
+    # ``copy`` choca con BaseModel.copy() — se guarda como ``copy_text`` y se
+    # aliasea a la clave JSON pública "copy" para mantener estable el formato
+    # del wire.
     model_config = ConfigDict(populate_by_name=True)
 
     visual: str
@@ -242,7 +246,7 @@ class DetailSectionIn(BaseModel):
 
 
 class SpecIn(BaseModel):
-    locale: Literal["zh", "en"]
+    locale: Literal["zh", "en", "es"]
     sku_meta: SkuMetaIn
     selling_points: list[SellingPointIn] = Field(min_length=1)
     hero_sections: list[HeroSectionIn] = Field(min_length=5, max_length=5)
@@ -253,10 +257,11 @@ class GenerateRequest(BaseModel):
     spec: SpecIn
     brand_color_hex: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
     style_prompt: str | None = None
-    locale: Literal["zh", "en"]
-    # Reference ids picked in Step 3. Persisted as a sidecar so the Catalog drawer can render the
-    # "上次检索到的 bestsellers" subsection later. Default-empty keeps the
-    # contract backward-compatible for callers that don't track ids.
+    locale: Literal["zh", "en", "es"]
+    # IDs de referencias seleccionadas en el Paso 3. Se persisten como sidecar
+    # para que el drawer de Catalog pueda renderizar luego la subsección
+    # "上次检索到的 bestsellers". Por defecto vacío para mantener el contrato
+    # retrocompatible con quienes no rastrean ids.
     retrieved_bestseller_ids: list[int] = Field(default_factory=list)
     template_scheme_ref: str | None = None
     template_slot_overrides: dict[str, str] = Field(default_factory=dict)
@@ -274,7 +279,7 @@ class GenerateResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Adapters from Pydantic → dataclass
+# Adaptadores de Pydantic → dataclass
 # ---------------------------------------------------------------------------
 
 
@@ -325,17 +330,18 @@ def _to_dataclass_spec(spec_in: SpecIn) -> Spec:
 
 
 # ---------------------------------------------------------------------------
-# Route
+# Ruta
 # ---------------------------------------------------------------------------
 
 
 def _resolve_default_workbench_id(session: Session) -> int:
-    """Return the lowest-id workbench (single-tenant per project memory).
+    """Retorna el workbench con id más bajo (single-tenant según la memoria del proyecto).
 
-    Phase 2.1 decision: rather than threading a workbench through the wizard
-    payload, /generate picks ``MIN(id)`` because the project is single-tenant.
-    If no workbench exists yet, fail loudly with HTTP 503 so the operator
-    knows to provision one rather than getting a misleading FK violation.
+    Decisión de la Fase 2.1: en lugar de pasar un workbench a través del
+    payload del wizard, /generate toma ``MIN(id)`` porque el proyecto es
+    single-tenant. Si todavía no existe ningún workbench, falla ruidosamente
+    con HTTP 503 para que el operador sepa que debe aprovisionar uno en lugar
+    de recibir una violación de FK confusa.
     """
     row = session.execute(text("SELECT MIN(id) FROM workbenches")).scalar()
     if row is None:
@@ -396,15 +402,16 @@ def _persist_kit(
     style_prompt: str,
     result: Any,
 ) -> int:
-    """Persist the kit's catalog row, marketing_kits row, and 5+9 image rows.
+    """Persiste la fila del catálogo del kit, la fila de marketing_kits y las 5+9 filas de imágenes.
 
-    Returns the new ``marketing_kits.id``.  ``product_catalogs`` is upserted by
-    sku (UNIQUE).  ``marketing_kits`` is always a fresh row — re-generating the
-    same SKU with a different style/colour is a legitimate 2nd kit.  Hero/detail
-    rows are inserted fresh for the new marketing_kits row.  When
-    ``result.needs_review`` is True, the kit is still persisted (status flips to
-    ``needs_review``) and partial png_paths are written to whatever slots they
-    have — the dashboard JOIN is NULL-tolerant (kits.py:362,378).
+    Retorna el nuevo ``marketing_kits.id``. ``product_catalogs`` se hace upsert
+    por sku (UNIQUE). ``marketing_kits`` siempre es una fila nueva — regenerar
+    el mismo SKU con otro estilo/color es legítimamente un segundo kit. Las
+    filas hero/detail se insertan nuevas para la nueva fila de marketing_kits.
+    Cuando ``result.needs_review`` es True, el kit igualmente se persiste (el
+    estado pasa a ``needs_review``) y los png_paths parciales se escriben en
+    los slots que correspondan — el JOIN del dashboard tolera NULL
+    (kits.py:362,378).
     """
     workbench_id = _resolve_default_workbench_id(session)
 
@@ -431,8 +438,8 @@ def _persist_kit(
         {"sku": sku_meta.sku},
     ).scalar()
     if pc_id_row is None:
-        # Unreachable in practice: the INSERT above guarantees a row, but mypy
-        # needs the narrowing and a real DB hiccup would surface here.
+        # Inalcanzable en la práctica: el INSERT anterior garantiza una fila,
+        # pero mypy necesita el narrowing y un hipo real de la BD afloraría aquí.
         raise HTTPException(
             status_code=500,
             detail=f"product_catalogs row for sku={sku_meta.sku!r} not found after upsert",
@@ -463,13 +470,14 @@ def _persist_kit(
         raise HTTPException(status_code=500, detail="marketing_kits INSERT returned no id")
     db_kit_id = int(kit_id_row)
 
-    # Fan png_paths into 5 hero + 9 detail rows, keyed by image_id (NOT by
-    # tuple index).  ``result.png_paths`` is the packed list of successful
-    # paths; per-image failures are gap-skipped, so slicing [:5] would shift
-    # detail PNGs into hero slots.  ``result.image_paths_by_id`` gives the
-    # canonical H1..H5/M1..M9 → Path|None mapping and is the only safe input
-    # for slot-bound INSERTs.  NULL png_path values are allowed by the schema
-    # (the kits-list JOIN at kits.py:362,378 is NULL-tolerant).
+    # Despliega los png_paths en 5 filas hero + 9 filas detail, indexadas por
+    # image_id (NO por índice de tupla). ``result.png_paths`` es la lista
+    # compacta de paths exitosos; los fallos por imagen se saltan dejando
+    # huecos, así que cortar [:5] desplazaría PNGs de detail a slots de hero.
+    # ``result.image_paths_by_id`` da el mapping canónico H1..H5/M1..M9 →
+    # Path|None y es la única entrada segura para INSERTs ligados a slot.
+    # El esquema permite png_path NULL (el JOIN de la lista de kits en
+    # kits.py:362,378 es tolerante a NULL).
     img_by_id = result.image_paths_by_id
     for slot_index in range(1, 6):
         png_path = img_by_id.get(f"H{slot_index}")
@@ -536,10 +544,10 @@ def _persist_kit(
     except OSError as exc:
         logger.warning("failed to write kit result sidecars for db_kit_id=%s: %s", db_kit_id, exc)
 
-    # Commit is owned by the ``get_session`` FastAPI dependency
-    # (apps/api/lib/db.py:30-34): committing here would shadow the
-    # dependency's rollback path if a downstream caller adds post-persist
-    # work that raises.
+    # El commit lo gestiona la dependencia ``get_session`` de FastAPI
+    # (apps/api/lib/db.py:30-34): hacer commit aquí ensombrecería el camino de
+    # rollback de la dependencia si un caller corriente abajo agrega trabajo
+    # post-persistencia que lance una excepción.
     return db_kit_id
 
 
@@ -550,7 +558,7 @@ async def post_generate(
     payload: GenerateRequest,
     session: Annotated[Session, Depends(get_session)],
 ) -> GenerateResponse:
-    """Generate the 14-image kit for *kit_id*."""
+    """Genera el kit de 14 imágenes para *kit_id*."""
     registry = getattr(req.app.state, "registry", None)
     if registry is None:
         raise HTTPException(status_code=503, detail="registry not booted")
@@ -559,7 +567,7 @@ async def post_generate(
     if not style_prompt:
         raise HTTPException(status_code=409, detail="style_prompt is required before generation")
 
-    # Locale must match between top-level and embedded spec.
+    # El locale debe coincidir entre el nivel superior y la spec embebida.
     if payload.spec.locale != payload.locale:
         raise HTTPException(
             status_code=422,
@@ -569,11 +577,11 @@ async def post_generate(
             ),
         )
 
-    # Resolve sku/name at the /generate boundary BEFORE _to_dataclass_spec.
-    # sku: default to KIT-{ts} when absent.
-    # name: synthesize from brand+category — NEVER allow literal "未命名套包"
-    # into product_catalogs.name (HIGH-3); raises 422 if brand+category both
-    # missing so the caller must supply at least one of them.
+    # Resuelve sku/name en la frontera de /generate ANTES de _to_dataclass_spec.
+    # sku: por defecto KIT-{ts} cuando no está.
+    # name: se sintetiza desde brand+category — NUNCA dejar pasar el literal
+    # "未命名套包" a product_catalogs.name (HIGH-3); lanza 422 si brand+category
+    # están ambos ausentes, así el caller debe proveer al menos uno.
     sm = payload.spec.sku_meta
     effective_sku = sm.sku or f"KIT-{int(time.time())}"
     if not sm.name and not sm.brand and not sm.category:
@@ -582,8 +590,9 @@ async def post_generate(
             detail="name required for catalog persistence (brand+category both missing)",
         )
     effective_name = sm.name or _synthesize_name(sm.brand, sm.category, effective_sku)
-    # Patch sku_meta in-place so _to_dataclass_spec and _persist_kit both see
-    # the resolved values without changing the SkuMetaIn field types.
+    # Parchea sku_meta in-place para que tanto _to_dataclass_spec como
+    # _persist_kit vean los valores resueltos sin cambiar los tipos de campos
+    # de SkuMetaIn.
     sm.sku = effective_sku
     sm.name = effective_name
 
@@ -637,11 +646,11 @@ async def post_generate(
 
 @router.get("/{kit_id}/events")
 async def get_kit_events(kit_id: str, req: Request) -> StreamingResponse:
-    """Stream per-image status events for *kit_id* as text/event-stream.
+    """Transmite eventos de estado por imagen para *kit_id* como text/event-stream.
 
-    Returns 404 when the kit_id has never been published to the bus
-    (callers can use this as a "kit not started" signal).  Each line
-    conforms to the SSE wire format::
+    Retorna 404 cuando el kit_id nunca fue publicado al bus (los callers
+    pueden usar esto como señal de "kit no iniciado"). Cada línea cumple con
+    el formato de wire de SSE::
 
         data: {"image_id": "H1", "status": "color_locked", "progress": 0,
                "brand_color_locked": true}\n\n
@@ -660,7 +669,7 @@ async def get_kit_events(kit_id: str, req: Request) -> StreamingResponse:
 
 @router.get("/{kit_id}/images/{image_id}")
 def get_generated_image(kit_id: str, image_id: str) -> FileResponse:
-    """Serve a generated kit image by public kit id and slot id."""
+    """Sirve una imagen generada de kit por id público de kit e id de slot."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,127}", kit_id):
         raise HTTPException(status_code=404, detail="unknown kit_id")
     if not re.fullmatch(r"[HM][1-9]", image_id):
@@ -697,7 +706,7 @@ def delete_generated_image(
     image_id: str,
     session: Annotated[Session, Depends(get_session)],
 ) -> DeleteKitImageResponse:
-    """Remove a generated image from a catalog kit slot and delete its PNG."""
+    """Quita una imagen generada de un slot de kit en el catálogo y borra su PNG."""
     if not re.fullmatch(r"[HM][1-9]", image_id):
         raise HTTPException(status_code=404, detail="unknown image_id")
 
@@ -784,8 +793,9 @@ class KitListResponse(BaseModel):
     total: int
 
 
-# Whitelisted sort columns — values are interpolated into SQL, so the keys
-# MUST match the Literal type on the `sort` query param exactly.
+# Columnas de orden en allowlist — los valores se interpolan en SQL, así que
+# las claves DEBEN coincidir exactamente con el tipo Literal del query param
+# `sort`.
 _SORT_COLUMNS: dict[str, str] = {
     "created_at": "mk.created_at",
     "updated_at": "mk.updated_at",
@@ -997,22 +1007,26 @@ def list_kits(
     sort: Literal["created_at", "updated_at", "score"] = Query(default="created_at"),
     order: Literal["asc", "desc"] = Query(default="desc"),
 ) -> KitListResponse:
-    """Return kits joined with their product catalog row, paginated & filtered.
+    """Retorna kits unidos con su fila de product catalog, paginados y filtrados.
 
-    ``thumbs`` is the concatenation of up-to-5 hero png_paths (slot 1..5) and
-    up-to-9 detail png_paths (M1..M9) — 14 slots total, NULL-padded for any
-    missing rows.  Callers render placeholder cells for NULL entries.
+    ``thumbs`` es la concatenación de hasta 5 png_paths hero (slot 1..5) y
+    hasta 9 png_paths detail (M1..M9) — 14 slots en total, rellenados con
+    NULL para filas faltantes. Los callers renderizan celdas placeholder para
+    las entradas NULL.
 
-    Standalone generated assets are also returned as catalog entries with
-    ``source_type='asset'`` so non-kit generations remain visible in Catalog.
+    Los assets generados independientes también se retornan como entradas del
+    catálogo con ``source_type='asset'`` para que las generaciones que no son
+    kit sigan siendo visibles en Catalog.
 
-    ``recent=true`` preserves the Dashboard contract by returning kit rows
-    only. Catalog calls leave ``recent`` false and receive kit plus asset rows.
+    ``recent=true`` preserva el contrato del Dashboard retornando solo filas
+    de kit. Las llamadas de Catalog dejan ``recent`` en false y reciben filas
+    de kit más filas de asset.
 
-    ``recent`` is otherwise advisory; sort defaults to ``created_at DESC`` to preserve
-    the EPIC-7 Dashboard call shape (``?recent=true&limit=6``).  Catalog
-    (EPIC-8) passes ``offset``, ``status``, ``locale``, ``min_score``,
-    ``category``, ``sort``, ``order`` for filtered/paginated views.
+    Más allá de eso, ``recent`` es solo orientativo; sort por defecto es
+    ``created_at DESC`` para preservar la forma de la llamada del Dashboard
+    EPIC-7 (``?recent=true&limit=6``). Catalog (EPIC-8) pasa ``offset``,
+    ``status``, ``locale``, ``min_score``, ``category``, ``sort``, ``order``
+    para vistas filtradas/paginadas.
     """
     filters: list[str] = []
     params: dict[str, Any] = {"limit": limit, "offset": offset}
@@ -1140,7 +1154,7 @@ def list_kits(
 
 
 class KitMetaResponse(BaseModel):
-    """Side-car payload for kit detail and the EPIC-9 Catalog drawer."""
+    """Payload sidecar para el detalle del kit y el drawer de Catalog EPIC-9."""
 
     db_kit_id: int
     kit_id: str | None = None
@@ -1163,7 +1177,7 @@ def get_kit_meta(
     db_kit_id: int,
     session: Annotated[Session, Depends(get_session)],
 ) -> KitMetaResponse:
-    """Read result sidecars for *db_kit_id*; 404 if the kit root is unknown."""
+    """Lee los sidecars de resultado para *db_kit_id*; 404 si la raíz del kit es desconocida."""
     row = session.execute(
         text(
             "SELECT png_path FROM ("

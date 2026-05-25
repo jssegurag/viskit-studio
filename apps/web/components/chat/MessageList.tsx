@@ -13,14 +13,14 @@ import { cn } from '@/lib/utils';
 // Props
 // ---------------------------------------------------------------------------
 export interface MessageListProps {
-  /** Forwarded to ConfirmationCard when a 'card' message is rendered (D2). */
+  /** Se reenvía a ConfirmationCard cuando se renderiza un mensaje tipo 'card' (D2). */
   onStart: (spec: InferredSpec, plan: GenerationPlan, rewrittenSpec?: SpecResponse) => void;
-  /** Optional LLM rewrite callback for the editable generation brief. */
+  /** Callback opcional de reescritura LLM para el brief de generación editable. */
   onRewriteBrief?: (spec: InferredSpec, plan: GenerationPlan) => Promise<SpecResponse>;
 }
 
 // ---------------------------------------------------------------------------
-// Individual message bubble
+// Burbuja de mensaje individual
 // ---------------------------------------------------------------------------
 function MessageBubble({
   msg,
@@ -33,7 +33,7 @@ function MessageBubble({
 }) {
   const isUser = msg.role === 'user';
 
-  // D2: card-type message renders ConfirmationCard inline
+  // D2: los mensajes tipo card renderizan ConfirmationCard inline
   if (msg.type === 'card') {
     return <CardMessage onStart={onStart} onRewriteBrief={onRewriteBrief} />;
   }
@@ -52,7 +52,7 @@ function MessageBubble({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={msg.content} alt="uploaded" className="max-h-48 w-auto object-cover" />
-          <p className="px-s-3 py-s-2 text-xs opacity-80">图片已上传</p>
+          <p className="px-s-3 py-s-2 text-xs opacity-80">Imagen cargada</p>
         </div>
       </div>
     );
@@ -76,7 +76,7 @@ function MessageBubble({
 }
 
 // ---------------------------------------------------------------------------
-// Card message — reads inferred_spec from store, renders ConfirmationCard
+// Mensaje de tipo card — lee inferred_spec del store y renderiza ConfirmationCard
 // ---------------------------------------------------------------------------
 function CardMessage({
   onStart,
@@ -90,7 +90,7 @@ function CardMessage({
   const setConfirmationMode = useChatStore((s) => s.setConfirmationMode);
 
   if (!inferred_spec || !output_plan) {
-    // Skeleton while spec is not yet in store (should not normally happen, but be safe)
+    // Skeleton mientras el spec aún no está en el store (no debería ocurrir normalmente, pero por seguridad)
     return (
       <div
         data-testid="confirmation-card-skeleton"
@@ -131,7 +131,7 @@ export function MessageList({ onStart, onRewriteBrief }: MessageListProps) {
     >
       {messageCount === 0 && (
         <div className="flex flex-1 items-center justify-center text-sm text-ink-faint">
-          上传商品图开始生成套包
+          Sube la imagen del producto para comenzar a generar el kit
         </div>
       )}
       {messages.map((msg) => (

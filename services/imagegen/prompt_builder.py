@@ -113,7 +113,7 @@ class PromptInputs:
     sku_meta: SkuMeta
     brand_color_hex: str
     style_prompt: str
-    locale: Literal["zh", "en"]
+    locale: Literal["zh", "en", "es"]
 
 
 def _is_zh_char(c: str) -> bool:
@@ -226,6 +226,14 @@ def build_prompt(inputs: PromptInputs) -> str:
     has_copy = bool(copy_text.strip())
     if has_copy:
         lines.append(f"On-image text: {copy_text}")
+        if inputs.locale == "es":
+            # Forzar la cadena en español incluso si el modelo intenta
+            # "anglicizar" copys cortos; tipografía latina, sin transliteración.
+            lines.append(
+                "On-image text language: Spanish (es). Render the exact characters "
+                "above using standard Latin typography; do not translate, "
+                "transliterate, or substitute glyphs."
+            )
     elif inputs.template.id in _COPY_REQUIRED_TEMPLATES:
         # Caller bug: copy-bearing template invoked without copy. We don't
         # emit the no-text policy line (rule 9 carve-out) — instead we warn

@@ -3,14 +3,14 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 export interface LocaleFlagProps {
-  locale: 'zh' | 'en';
+  locale: 'zh' | 'en' | 'es';
   size?: number;
   className?: string;
 }
 
 export function LocaleFlag({ locale, size = 16, className }: LocaleFlagProps) {
-  const label = locale === 'zh' ? 'Chinese' : 'English';
-  const text = locale === 'zh' ? '中' : 'EN';
+  const label = locale === 'zh' ? 'Chinese' : locale === 'es' ? 'Spanish' : 'English';
+  const text = locale === 'zh' ? 'ZH' : locale === 'es' ? 'ES' : 'EN';
   return (
     <span
       role="img"

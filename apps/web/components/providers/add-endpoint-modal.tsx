@@ -13,7 +13,7 @@ import { useProviderProbe } from '@/hooks/use-provider-probe';
 export interface AddEndpointModalProps {
   open: boolean;
   onClose: () => void;
-  /** When set, modal opens in edit mode and pre-fills from GET /endpoints/{role}. */
+  /** Cuando se establece, el modal abre en modo edición y se pre-rellena desde GET /endpoints/{role}. */
   editingRole?: string | null;
   existingRoles?: string[];
 }
@@ -24,48 +24,48 @@ const ROLES = ['vision', 'llm', 'image', 'compliance_screen'] as const;
 const IMAGE_ADAPTERS = [
   {
     value: 'gemini',
-    label: 'Gemini 原生',
-    description: 'Google Gemini 原生生图接口，适合直接接 Gemini 图片模型。',
+    label: 'Gemini nativo',
+    description: 'API nativa de generación de imágenes de Google Gemini, ideal para conectar directo con los modelos de imagen de Gemini.',
   },
   {
     value: 'gemini_openai',
-    label: 'Gemini OpenAI 兼容',
-    description: '用 OpenAI 兼容格式调用 Gemini，适合中转网关或兼容服务。',
+    label: 'Gemini compatible con OpenAI',
+    description: 'Llama a Gemini usando el formato compatible con OpenAI, ideal para gateways intermedios o servicios compatibles.',
   },
   {
     value: 'openai',
     label: 'OpenAI Images',
-    description: 'OpenAI 图片接口，适合 DALL·E / GPT Image 类模型。',
+    description: 'API de imágenes de OpenAI, ideal para modelos tipo DALL·E / GPT Image.',
   },
   {
     value: 'chatgpt2api',
     label: 'chatgpt2api',
-    description: 'chatgpt2api 图片接口，适合自建或第三方转发服务。',
+    description: 'API de imágenes chatgpt2api, ideal para servicios propios o reenviadores de terceros.',
   },
   {
     value: 'volcengine_ark',
-    label: '火山方舟 Seedream',
-    description: '火山方舟图片接口，适合 Seedream 系列模型。',
+    label: 'Volcengine Ark Seedream',
+    description: 'API de imágenes de Volcengine Ark, ideal para la familia de modelos Seedream.',
   },
   {
     value: 'z_image_gitee',
     label: 'Gitee AI Z-Image',
-    description: 'Gitee AI 的 Z-Image 生图接口，当前按文生图接入。',
+    description: 'API Z-Image de Gitee AI, integrada actualmente como text-to-image.',
   },
   {
     value: 'jimeng2api',
     label: 'jimeng2api',
-    description: '即梦兼容接口，适合 jimeng-api 服务。',
+    description: 'API compatible con Jimeng, ideal para servicios jimeng-api.',
   },
   {
     value: 'grok',
     label: 'xAI Grok Images',
-    description: 'xAI 图片接口，适合 Grok Imagine 图片模型。',
+    description: 'API de imágenes de xAI, ideal para los modelos Grok Imagine.',
   },
   {
     value: 'siliconflow_adapter',
     label: 'SiliconFlow',
-    description: '硅基流动图片接口，适合 Kolors、Qwen-Image、Z-Image 等模型。',
+    description: 'API de imágenes de SiliconFlow, ideal para modelos como Kolors, Qwen-Image, Z-Image, etc.',
   },
 ] as const;
 
@@ -188,7 +188,7 @@ async function postEndpoint(role: string, body: object): Promise<void> {
       const payload = (await response.json()) as { detail?: unknown };
       if (typeof payload.detail === 'string') detail = payload.detail;
     } catch {
-      // Keep the status-code fallback for non-JSON responses.
+      // Mantener el respaldo por código de status para respuestas no-JSON.
     }
     throw new Error(detail);
   }
@@ -304,7 +304,7 @@ export function AddEndpointModal({
             model: '',
           };
         }
-        // Re-probing is required whenever the probe inputs change.
+        // Es obligatorio re-sondear cada vez que cambian las entradas de probe.
         if (k === 'protocol' || k === 'adapter' || k === 'base_url' || k === 'api_key') {
           probe.reset();
           return { ...s, [k]: e.target.value, model: '' };
@@ -344,27 +344,27 @@ export function AddEndpointModal({
   }, [form.model, probedModels]);
   const selectedImageAdapter = imageAdapterInfo(form.adapter);
   const apiKeyToggleLabel = isLoadingSecret
-    ? '读取 API Key'
+    ? 'Leyendo API Key'
     : showApiKey
-      ? '隐藏 API Key'
-      : '显示 API Key';
+      ? 'Ocultar API Key'
+      : 'Mostrar API Key';
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSubmitError(null);
     if (!hasAvailableRole) {
-      setSubmitError('核心角色都已绑定。要替换 chatgpt2api，请在表格里编辑 image 角色。');
+      setSubmitError('Todos los roles principales ya están vinculados. Para reemplazar chatgpt2api, edita el rol image desde la tabla.');
       return;
     }
     if (roleAlreadyExists) {
-      setSubmitError(`角色 ${form.role} 已存在。要替换请在表格里点击该角色的编辑按钮。`);
+      setSubmitError(`El rol ${form.role} ya existe. Para reemplazarlo, presiona el botón Editar de ese rol en la tabla.`);
       return;
     }
     if (!isRoleProtocolValid) {
       setSubmitError(
         form.role === 'image'
-          ? 'image 角色只能选择 image_generation 或 openai_compatible。'
-          : `${form.role} 角色不能选择 image_generation，请改用 openai_compatible 或 anthropic_compatible。`
+          ? 'El rol image solo admite image_generation u openai_compatible.'
+          : `El rol ${form.role} no puede usar image_generation; usa openai_compatible o anthropic_compatible.`
       );
       return;
     }
@@ -434,7 +434,7 @@ export function AddEndpointModal({
             <span className="leading-relaxed text-ink-faint">
               {hasAvailableRole
                 ? t(providerRoleDescriptionKey(form.role))
-                : '核心角色都已绑定。要替换 chatgpt2api，请在表格里编辑 image 角色。'}
+                : 'Todos los roles principales ya están vinculados. Para reemplazar chatgpt2api, edita el rol image desde la tabla.'}
             </span>
           </label>
           <label
@@ -530,7 +530,7 @@ export function AddEndpointModal({
                 onChange={setField('api_key')}
                 required={!isEdit}
                 autoComplete="off"
-                placeholder={isEdit ? '留空保持现有 key' : undefined}
+                placeholder={isEdit ? 'Déjalo vacío para conservar la key actual' : undefined}
                 className="w-full rounded-input border border-border-subtle bg-surface-02 px-s-3 py-s-2 pr-s-8 font-mono text-sm text-ink-primary"
               />
               <button
@@ -552,12 +552,12 @@ export function AddEndpointModal({
             </div>
             {isEdit && !form.api_key ? (
               <span className="leading-relaxed text-ink-faint">
-                留空使用已保存 key，刷新模型也会使用已保存 key。
+                Déjalo vacío para usar la key guardada; al refrescar los modelos también se usa la key guardada.
               </span>
             ) : null}
             {secretError ? (
               <span className="font-mono text-xs text-danger" role="alert">
-                读取保存的 key 失败：{secretError}
+                Error al leer la key guardada: {secretError}
               </span>
             ) : null}
           </div>
@@ -599,8 +599,8 @@ export function AddEndpointModal({
                 size="icon"
                 disabled={!canProbe}
                 onClick={handleProbe}
-                aria-label="刷新探测模型"
-                title="刷新探测模型"
+                aria-label="Refrescar y detectar modelos"
+                title="Refrescar y detectar modelos"
                 className="h-9 w-9 shrink-0"
               >
                 <RefreshCw
@@ -611,12 +611,12 @@ export function AddEndpointModal({
             </div>
             {probe.data && !probe.data.ok ? (
               <p className="font-mono text-xs text-danger" role="alert">
-                探测失败: {probe.data.error ?? 'unknown'}
+                Falló la detección: {probe.data.error ?? 'unknown'}
               </p>
             ) : null}
             {probe.data?.ok ? (
               <p className="font-mono text-xs text-ink-faint">
-                {probe.data.models.length} 个模型 · {probe.data.latency_ms}ms
+                {probe.data.models.length} modelos · {probe.data.latency_ms}ms
               </p>
             ) : null}
             {probe.isError ? (

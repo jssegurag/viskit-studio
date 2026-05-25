@@ -1,4 +1,4 @@
-"""GET /health — database-only runtime health check."""
+"""GET /health — health check de runtime solo sobre la base de datos."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ _TIMEOUT = 2.0
 
 @router.get("/health")
 async def health() -> JSONResponse:
-    """Probe the configured database with a 2s timeout."""
+    """Sondea la base de datos configurada con un timeout de 2s."""
     database_status = await ping_database(_TIMEOUT)
     overall = "ok" if database_status == "connected" else "degraded"
 
@@ -23,7 +23,7 @@ async def health() -> JSONResponse:
             "status": overall,
             "database": database_status,
             "database_backend": database_backend(),
-            # Backward-compatible key for older web bundles.
+            # Clave retrocompatible para bundles web antiguos.
             "postgres": database_status,
         }
     )

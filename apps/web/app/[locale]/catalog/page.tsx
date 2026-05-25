@@ -62,7 +62,7 @@ async function deleteKitImage({
       const body = (await response.json()) as { detail?: unknown };
       if (typeof body.detail === 'string') detail = body.detail;
     } catch {
-      // Keep status fallback for non-JSON responses.
+      // Mantener el respaldo basado en status para respuestas no-JSON.
     }
     throw new Error(detail);
   }
@@ -78,7 +78,7 @@ async function deleteCatalogAsset(assetId: string): Promise<void> {
       const body = (await response.json()) as { detail?: unknown };
       if (typeof body.detail === 'string') detail = body.detail;
     } catch {
-      // Keep status fallback for non-JSON responses.
+      // Mantener el respaldo basado en status para respuestas no-JSON.
     }
     throw new Error(detail);
   }
@@ -86,7 +86,7 @@ async function deleteCatalogAsset(assetId: string): Promise<void> {
 
 export default function CatalogPage() {
   const t = useTranslations('catalog');
-  const locale = useLocale() as 'zh' | 'en';
+  const locale = useLocale() as 'zh' | 'en' | 'es';
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -97,19 +97,19 @@ export default function CatalogPage() {
     null
   );
 
-  // View mode
+  // Modo de vista
   const [view, setView] = React.useState<CatalogView>('grid');
 
-  // Filters
+  // Filtros
   const [status, setStatus] = React.useState<string | null>(null);
   const [localeFilter, setLocaleFilter] = React.useState<string | null>(null);
   const [minScore, setMinScore] = React.useState<number | null>(null);
 
-  // Sort
+  // Orden
   const [sort, setSort] = React.useState<CatalogSortKey>('created_at');
   const [order, setOrder] = React.useState<CatalogSortOrder>('desc');
 
-  // Pagination
+  // Paginación
   const [page, setPage] = React.useState(0);
   const offset = page * PAGE_SIZE;
 
@@ -129,7 +129,7 @@ export default function CatalogPage() {
     order,
   };
 
-  // Reset page when filters change.
+  // Resetear página cuando cambian los filtros.
   // biome-ignore lint/correctness/useExhaustiveDependencies: deliberate filter-change trigger; setPage is stable
   React.useEffect(() => {
     setPage(0);
@@ -167,9 +167,9 @@ export default function CatalogPage() {
     onError: (err) => setDeleteError((err as Error).message),
   });
 
-  // EPIC-9: ?sku=<sku> drives the per-SKU drawer; clicking a row opens it
-  // instead of navigating straight to /kits/{id}. The drawer carries a CTA
-  // to jump to /kits/{id} when the user wants the full detail page.
+  // EPIC-9: ?sku=<sku> controla el drawer por SKU; al hacer clic en una fila se abre
+  // en lugar de navegar directamente a /kits/{id}. El drawer incluye un CTA
+  // para saltar a /kits/{id} cuando el usuario quiere la página de detalle completa.
   const selectedSkuParam = searchParams.get('sku');
   const updateSkuParam = React.useCallback(
     (sku: string | null) => {
@@ -255,7 +255,7 @@ export default function CatalogPage() {
     if (hit) {
       return { sku: hit.sku, name: hit.name, category: hit.category ?? null };
     }
-    // Allow drawer to open even before list resolves (e.g. deep link)
+    // Permitir abrir el drawer incluso antes de que la lista resuelva (p. ej. deep link)
     return { sku: selectedSkuParam, name: selectedSkuParam, category: null };
   }, [kits, selectedSkuParam]);
 
@@ -322,7 +322,7 @@ export default function CatalogPage() {
         <Topbar />
       </div>
       <main className="col-start-2 row-start-2 flex flex-col gap-s-6 overflow-auto p-s-6">
-        {/* Title + CTA */}
+        {/* Título + CTA */}
         <div className="flex items-center justify-between">
           <h1 className="font-display text-xl text-ink-primary">{t('page_title')}</h1>
           <Link
@@ -335,7 +335,7 @@ export default function CatalogPage() {
           </Link>
         </div>
 
-        {/* Filter bar */}
+        {/* Barra de filtros */}
         <div className="flex flex-wrap items-center justify-between gap-s-3">
           <CatalogFilters
             status={status}
@@ -375,7 +375,7 @@ export default function CatalogPage() {
           </div>
         </div>
 
-        {/* Count + range */}
+        {/* Conteo + rango */}
         {!isLoading && !isError && total > 0 ? (
           <p className="text-xs text-ink-faint" data-testid="catalog-count">
             {t('count_pattern', { start: pageStart, end: pageEnd, total })}
@@ -387,7 +387,7 @@ export default function CatalogPage() {
           </p>
         ) : null}
 
-        {/* Content */}
+        {/* Contenido */}
         {isLoading ? (
           <div className="flex items-center justify-center py-s-12" data-testid="catalog-loading">
             <div
@@ -416,7 +416,7 @@ export default function CatalogPage() {
           />
         )}
 
-        {/* Pagination */}
+        {/* Paginación */}
         {!isLoading && totalPages > 1 ? (
           <nav
             aria-label={t('pagination_aria')}

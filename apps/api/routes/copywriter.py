@@ -1,14 +1,15 @@
-"""POST /api/kits/{kit_id}/spec — generate the marketing kit spec.
+"""POST /api/kits/{kit_id}/spec — genera la spec del kit de marketing.
 
-Wires :func:`services.copywriter.sop.generate_spec` +
+Conecta :func:`services.copywriter.sop.generate_spec` +
 :func:`services.copywriter.sop.render_markdown` +
-:func:`services.copywriter.compliance.scorer.score_spec` and returns the
-canonical ``spec.md`` markdown alongside the compliance scorecard.
+:func:`services.copywriter.compliance.scorer.score_spec` y retorna el markdown
+canónico ``spec.md`` junto con el scorecard de compliance.
 
-ADR-009 bilingual contract:
-  - zh: ``compliance.advisory == False``; hard-block severities flow through.
-  - en: ``compliance.advisory == True``; data-file hard_block entries are
-        downgraded to ``warning`` by the scorer defence-in-depth path.
+Contrato bilingüe ADR-009:
+  - zh: ``compliance.advisory == False``; las severidades hard-block pasan tal cual.
+  - en: ``compliance.advisory == True``; las entradas hard_block del archivo de
+        datos son degradadas a ``warning`` por la ruta de defensa en profundidad
+        del scorer.
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ router = APIRouter(prefix="/api/kits", tags=["copywriter"])
 
 
 # ---------------------------------------------------------------------------
-# Request / response models
+# Modelos de request / response
 # ---------------------------------------------------------------------------
 
 
@@ -54,7 +55,7 @@ class SellingPointIn(BaseModel):
 class SpecRequest(BaseModel):
     sku_meta: SkuMetaIn
     selling_points: list[SellingPointIn] = Field(min_length=1)
-    locale: Literal["zh", "en"]
+    locale: Literal["zh", "en", "es"]
 
 
 class ViolationOut(BaseModel):
@@ -73,18 +74,19 @@ class ComplianceOut(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Structured SpecOut — wire-shape-identical to apps.api.routes.kits.SpecIn so
-# the New Kit Wizard (EPIC-8) can round-trip the /spec response straight into
-# /generate without re-deriving the structured spec on the client.
+# SpecOut estructurado — forma idéntica al wire de apps.api.routes.kits.SpecIn,
+# para que el New Kit Wizard (EPIC-8) pueda hacer round-trip de la respuesta de
+# /spec directamente hacia /generate sin tener que re-derivar la spec
+# estructurada en el cliente.
 # ---------------------------------------------------------------------------
 
 
 class ThreePieceOut(BaseModel):
-    """Output mirror of ThreePieceIn in kits.py.
+    """Espejo de salida de ThreePieceIn en kits.py.
 
-    Uses validation_alias + serialization_alias on ``copy_text`` so the public
-    JSON key is ``copy`` (matching the SpecIn contract) while the Python
-    field name avoids shadowing ``BaseModel.copy()``.
+    Usa validation_alias + serialization_alias en ``copy_text`` para que la
+    clave JSON pública sea ``copy`` (igualando el contrato de SpecIn) mientras
+    el nombre del campo en Python evita ensombrecer ``BaseModel.copy()``.
     """
 
     model_config = ConfigDict(populate_by_name=True)
@@ -105,7 +107,7 @@ class DetailSectionOut(BaseModel):
 
 
 class SpecOut(BaseModel):
-    locale: Literal["zh", "en"]
+    locale: Literal["zh", "en", "es"]
     sku_meta: SkuMetaIn
     selling_points: list[SellingPointIn]
     hero_sections: list[HeroSectionOut] = Field(min_length=5, max_length=5)
@@ -119,20 +121,20 @@ class SpecResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Route
+# Ruta
 # ---------------------------------------------------------------------------
 
 
 @router.post("/{kit_id}/spec", response_model=SpecResponse)
 async def create_spec(kit_id: str, req: Request, payload: SpecRequest) -> SpecResponse:
-    """Generate the marketing spec for *kit_id* under the requested locale."""
+    """Genera la spec de marketing para *kit_id* en el locale solicitado."""
     registry = getattr(req.app.state, "registry", None)
     if registry is None:
         raise HTTPException(status_code=503, detail="registry not booted")
 
-    # Fill sku/name defaults at the /spec boundary.
-    # name: "未命名草稿" placeholder is acceptable here — /spec does NOT write
-    # to product_catalogs, so it never surfaces in Dashboard.
+    # Completa los defaults de sku/name en la frontera de /spec.
+    # name: el placeholder "未命名草稿" es aceptable aquí — /spec NO escribe en
+    # product_catalogs, así que nunca aparece en el Dashboard.
     effective_sku = payload.sku_meta.sku or f"KIT-{int(time.time())}"
     effective_name = payload.sku_meta.name or "未命名草稿"
     sku_meta = SkuMeta(
@@ -164,9 +166,10 @@ async def create_spec(kit_id: str, req: Request, payload: SpecRequest) -> SpecRe
 
     spec_markdown = render_markdown(spec)
 
-    # Build a sections mapping for scoring — H/M section copy + selling-point
-    # titles, since both surfaces can carry forbidden terms. Use the index as
-    # the section key suffix so duplicate selling-point titles can't collide.
+    # Construir un mapping de secciones para el scoring — copy de las secciones
+    # H/M + títulos de selling-points, ya que ambas superficies pueden contener
+    # términos prohibidos. Se usa el índice como sufijo de la clave de sección
+    # para que títulos duplicados de selling-points no colisionen.
     sections: dict[str, str] = {}
     for idx, sp in enumerate(selling_points):
         sections[f"selling_point.{idx}"] = sp.title + " " + sp.evidence

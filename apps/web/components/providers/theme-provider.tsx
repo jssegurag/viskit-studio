@@ -5,9 +5,10 @@ import * as React from 'react';
 import { applyTheme, readStoredTheme } from '@/components/shell/theme-toggle-helpers';
 
 /**
- * On first client mount, hydrate <html data-theme="..."> from localStorage.
- * No SSR theme reading because the persistence is client-only (cookie-free
- * by design for v1; revisit with FOUC mitigation in EPIC-10).
+ * En el primer mount del cliente, hidratar <html data-theme="..."> desde
+ * localStorage. No se lee el tema en SSR porque la persistencia es
+ * solo en cliente (sin cookies por diseño para v1; revisitar con la
+ * mitigación de FOUC en EPIC-10).
  */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {

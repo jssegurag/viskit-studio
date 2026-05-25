@@ -3,10 +3,10 @@
 import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 
 /**
- * GET /api/providers/health — per-endpoint health snapshot.
+ * GET /api/providers/health — snapshot de salud por endpoint.
  *
- * Backend (apps/api/routes/providers.py) returns `list[ProviderHealthRow]`.
- * When a role has no binding, the row carries the role name in `unbound`.
+ * El backend (apps/api/routes/providers.py) devuelve `list[ProviderHealthRow]`.
+ * Cuando un rol no tiene binding, la fila lleva el nombre del rol en `unbound`.
  */
 export interface ProviderHealthRow {
   endpoint_id: string;

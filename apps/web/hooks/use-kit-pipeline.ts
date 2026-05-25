@@ -79,8 +79,8 @@ export interface GenerateParams {
   style_prompt: string;
   template_scheme_ref?: string | null;
   template_slot_overrides?: Record<string, string>;
-  /** Optional callback fanned out from the single SSE consumer. Chat-store MUST NOT
-   *  open a second EventSource — progress arrives here instead (R10 / MED-3). */
+  /** Callback opcional distribuido desde el único consumidor SSE. El chat-store NO DEBE
+   *  abrir un segundo EventSource — el progreso llega aquí en su lugar (R10 / MED-3). */
   onProgress?: (e: ProgressEvent) => void;
 }
 
@@ -137,7 +137,7 @@ async function readKitEvents(
         try {
           onEvent(JSON.parse(payload) as KitSseEvent);
         } catch {
-          // skip malformed frame
+          // omitir frame mal formado
         }
       }
     }
@@ -223,12 +223,12 @@ export function useGenerateKit(): UseGenerateKitResult {
       const mapped = mapKitEventToProgress(e);
       if (mapped) {
         setEvents((prev) => [...prev, mapped]);
-        // Polish Queue #4: fan out to caller via callback — chat-store MUST NOT open
-        // a second EventSource (R10). Single consumer; chat receives progress here.
+        // Polish Queue #4: distribuir al llamador vía callback — el chat-store NO DEBE abrir
+        // un segundo EventSource (R10). Consumidor único; el chat recibe el progreso aquí.
         params.onProgress?.(mapped);
       }
     }).catch(() => {
-      // SSE errors don't fail the whole flow — generate is the source of truth.
+      // Los errores SSE no hacen fallar todo el flujo — generate es la fuente de verdad.
     });
 
     try {
@@ -239,7 +239,7 @@ export function useGenerateKit(): UseGenerateKitResult {
           const body = (await res.json()) as { detail?: string };
           if (body.detail) detail = body.detail;
         } catch {
-          // ignore
+          // ignorar
         }
         throw new Error(detail);
       }

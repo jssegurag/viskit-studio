@@ -17,8 +17,9 @@ export interface QueueProgressProps {
 }
 
 /**
- * Five-step stage stepper.  Each bar renders 4px tall with 2px gaps so a row
- * of 5 fits inside a queue row without overpowering the name column.
+ * Stepper de etapas de cinco pasos. Cada barra se renderiza con 4px de alto y
+ * gaps de 2px para que una fila de 5 quepa dentro de una fila de la cola
+ * sin opacar la columna del nombre.
  */
 export function QueueProgress({ stages, ariaLabel, className }: QueueProgressProps) {
   return (

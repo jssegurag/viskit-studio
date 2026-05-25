@@ -5,15 +5,15 @@ import { type UseQueryResult, useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api/client';
 
 /**
- * /health is the FastAPI route exposed by `apps/api/routes/health.py`.
- * The OpenAPI schema types the response as `unknown` (JSONResponse without
- * a pydantic model), so we declare the shape locally.
+ * /health es la ruta FastAPI expuesta por `apps/api/routes/health.py`.
+ * El esquema OpenAPI tipa la respuesta como `unknown` (JSONResponse sin
+ * un modelo pydantic), por lo que declaramos la forma localmente.
  */
 export interface HealthResponse {
   status: 'ok' | 'degraded';
   database: 'connected' | 'disconnected';
   database_backend: 'sqlite' | 'postgresql' | string;
-  /** Backward-compatible API key retained by the backend. */
+  /** Clave de API compatible hacia atrás conservada por el backend. */
   postgres?: 'connected' | 'disconnected';
 }
 

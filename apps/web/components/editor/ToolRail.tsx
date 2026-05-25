@@ -63,7 +63,7 @@ export function ToolRail({
     [visibleTools]
   );
 
-  // Keyboard shortcuts
+  // Atajos de teclado
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       const el = document.activeElement as HTMLElement | null;

@@ -48,10 +48,10 @@ function templateRefForItem(locale: Locale, item: GenerationPlanItem): string {
 
 function templateNameForRef(ref: string, item: GenerationPlanItem): string {
   if (item.template_name) return item.template_name;
-  if (ref.includes('detail-macro')) return '细节微距图';
-  if (ref.includes('poster-banner')) return '促销海报 / Banner';
-  if (ref.includes('social-media')) return '社媒素材图';
-  if (ref.includes('hero-image')) return '白底/纯色底产品主图';
+  if (ref.includes('detail-macro')) return 'Detalle macro';
+  if (ref.includes('poster-banner')) return 'Banner / Póster promocional';
+  if (ref.includes('social-media')) return 'Recurso para redes sociales';
+  if (ref.includes('hero-image')) return 'Imagen principal con fondo blanco/sólido';
   return ref;
 }
 
@@ -109,18 +109,18 @@ function buildOutputPrompt(
   item: GenerationPlanItem
 ): string {
   const section = sectionThreePiece(input.spec, item.slot_id);
-  const sellingPoints = input.product.selling_points.join('、');
+  const sellingPoints = input.product.selling_points.join(', ');
   const lines = [
-    `产品：${productLine(input.product) || '待生成商品'}`,
-    `输出：${item.title} (${item.output_kind})`,
-    sellingPoints ? `核心卖点：${sellingPoints}` : '',
-    input.userPrompt ? `用户要求：${input.userPrompt}` : '',
-    input.stylePrompt ? `整体风格：${input.stylePrompt}` : '',
-    section.visual ? `画面：${section.visual}` : '',
-    section.copy ? `图内文案：${section.copy}` : '',
-    section.design ? `设计说明：${section.design}` : '',
-    item.reason ? `计划理由：${item.reason}` : '',
-    '请基于参考商品图生成电商视觉素材，保持商品主体一致，画面干净、商业可用。',
+    `Producto: ${productLine(input.product) || 'Producto por generar'}`,
+    `Salida: ${item.title} (${item.output_kind})`,
+    sellingPoints ? `Puntos clave: ${sellingPoints}` : '',
+    input.userPrompt ? `Pedido del usuario: ${input.userPrompt}` : '',
+    input.stylePrompt ? `Estilo general: ${input.stylePrompt}` : '',
+    section.visual ? `Composición: ${section.visual}` : '',
+    section.copy ? `Texto en la imagen: ${section.copy}` : '',
+    section.design ? `Notas de diseño: ${section.design}` : '',
+    item.reason ? `Motivo del plan: ${item.reason}` : '',
+    'Genera recursos visuales de e-commerce a partir de la imagen del producto de referencia, manteniendo el sujeto principal consistente, con una composición limpia y apta para uso comercial.',
   ].filter(Boolean);
   return lines.join('\n');
 }

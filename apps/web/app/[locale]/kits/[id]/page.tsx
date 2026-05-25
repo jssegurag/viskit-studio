@@ -12,10 +12,11 @@ import { Topbar } from '@/components/shell/topbar';
 import { useKitMeta } from '@/hooks/use-kit-meta';
 import { useRecentKits } from '@/hooks/use-recent-kits';
 
-// `SpecMarkdown` pulls in react-markdown + remark-gfm (~40 kB gz). Split it
-// out so the kit-detail route's First Load JS stays under the catalog /
-// new-kit baseline; the spec column renders progressively after the image
-// grid, so the deferred load is invisible to the operator.
+// `SpecMarkdown` arrastra react-markdown + remark-gfm (~40 kB gz). Lo separamos
+// para que el First Load JS de la ruta kit-detail se mantenga por debajo del
+// baseline de catalog / new-kit; la columna de spec se renderiza
+// progresivamente después de la grilla de imágenes, así la carga diferida
+// es invisible para el operador.
 const SpecMarkdown = dynamic(
   () => import('@/components/kit-detail/spec-markdown').then((m) => m.SpecMarkdown),
   {
@@ -76,11 +77,11 @@ function readCost(cost: Record<string, unknown> | null | undefined): CostSummary
 }
 
 /**
- * Kit Detail page — 14-image collage + spec column + compliance + cost dock.
+ * Página de detalle del Kit — collage de 14 imágenes + columna de spec + compliance + dock de costo.
  *
- * Pulls kit metadata from `useRecentKits` (the recent-kits endpoint is the
- * only kit-list surface available pre-EPIC-8).  Falls back to placeholder
- * spec markdown until `GET /api/kits/{id}` lands.
+ * Obtiene metadatos del kit desde `useRecentKits` (el endpoint recent-kits es la
+ * única superficie de listado de kits disponible antes del EPIC-8). Cae a un
+ * markdown de spec marcador de posición hasta que aterrice `GET /api/kits/{id}`.
  */
 export default function KitDetailPage({ params }: { params: Params }) {
   const t = useTranslations('kitDetail');
@@ -125,9 +126,9 @@ export default function KitDetailPage({ params }: { params: Params }) {
             {kit ? <span className="font-mono text-sm text-ink-faint">{kit.sku}</span> : null}
           </header>
           <div className="grid grid-cols-1 gap-s-4 lg:grid-cols-[1fr_360px]">
-            {/* Image grid column */}
+            {/* Columna de grilla de imágenes */}
             <ImageGrid images={images} kitId={publicKitId} />
-            {/* Spec column */}
+            {/* Columna de spec */}
             <aside aria-label={t('spec_column_title')} className="flex flex-col gap-s-4">
               <section className="rounded-card border border-border-subtle bg-surface-01 p-s-4">
                 <SpecMarkdown src={specMarkdown} />

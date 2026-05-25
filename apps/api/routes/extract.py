@@ -1,11 +1,12 @@
-"""POST /api/kits/{kit_id}/extract — infer product fields from an image.
+"""POST /api/kits/{kit_id}/extract — infiere campos del producto a partir de una imagen.
 
-Returns per-field {value, confidence, reasoning} tuples (spec L35 canonical
-"每字段的") powered by the registry's vision provider (falls back to llm if
-vision is unavailable).
+Retorna tuplas {value, confidence, reasoning} por campo (canónico de la spec
+L35 "每字段的") usando el provider de visión del registry (cae a llm si visión
+no está disponible).
 
-GET /api/kits/_warmup/extract — lightweight probe to prime the vision
-provider connection so the first real /extract call hits a warm path.
+GET /api/kits/_warmup/extract — sondeo ligero para precalentar la conexión del
+provider de visión y que la primera llamada real a /extract llegue por una
+ruta caliente.
 """
 
 from __future__ import annotations
@@ -26,19 +27,20 @@ logger = logging.getLogger(__name__)
 
 _EXTRACT_TIMEOUT_SECONDS = 45.0
 
-# NOTE: intentional /api/kits prefix overlap with kits.router + copywriter.router.
-# FastAPI merges these cleanly because path suffixes are unique (/{kit_id}/extract).
+# NOTA: solapamiento intencional del prefijo /api/kits con kits.router +
+# copywriter.router. FastAPI los integra limpiamente porque los sufijos de
+# path son únicos (/{kit_id}/extract).
 router = APIRouter(prefix="/api/kits", tags=["extract"])
 
 
 # ---------------------------------------------------------------------------
-# Request / response models
+# Modelos de request / response
 # ---------------------------------------------------------------------------
 
 
 class ExtractRequest(BaseModel):
-    # MED-1: cap image_url at ~9 MB (data: URI overhead-aware) to prevent OOM
-    # if the frontend 8 MB check is bypassed.
+    # MED-1: limita image_url a ~9 MB (considerando overhead de data: URI) para
+    # prevenir OOM si se evade el chequeo de 8 MB del frontend.
     image_url: str = Field(max_length=12_000_000)
     description: str | None = Field(default=None, max_length=2_000)
 
@@ -54,8 +56,8 @@ class ExtractRequest(BaseModel):
         return v
 
 
-# HIGH-1: per-field nested tuple shape (spec L35 canonical "每字段的")
-# Each field carries its own {value, confidence, reasoning} triple.
+# HIGH-1: forma de tupla anidada por campo (canónico de la spec L35 "每字段的")
+# Cada campo lleva su propio triple {value, confidence, reasoning}.
 class FieldInference(BaseModel):
     value: Any
     confidence: float = Field(ge=0.0, le=1.0)
@@ -73,7 +75,7 @@ class ExtractResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# System prompt for vision provider
+# System prompt para el provider de visión
 # ---------------------------------------------------------------------------
 
 _EXTRACT_SYSTEM_PROMPT = """You are a product-image analyst for an e-commerce marketing platform.
@@ -105,7 +107,7 @@ def _build_prompt(description: str | None) -> str:
 
 
 def _normalize_provider_payload(data: dict[str, Any]) -> dict[str, Any]:
-    """Tolerate provider wrappers while preserving the public response schema."""
+    """Tolera wrappers del provider preservando el esquema público de respuesta."""
     if "selling_points" not in data:
         data["selling_points"] = []
         return data
@@ -157,9 +159,9 @@ def _normalize_provider_payload(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def _parse_vision_response(raw_text: str) -> ExtractResponse:
-    """Parse the vision provider's JSON text into ExtractResponse.
+    """Parsea el texto JSON del provider de visión a ExtractResponse.
 
-    Raises HTTPException 502 on malformed JSON or schema mismatch.
+    Lanza HTTPException 502 ante JSON malformado o desajuste de esquema.
     """
     try:
         data = json.loads(raw_text)
@@ -188,17 +190,18 @@ def _parse_vision_response(raw_text: str) -> ExtractResponse:
 
 
 # ---------------------------------------------------------------------------
-# Routes
+# Rutas
 # ---------------------------------------------------------------------------
 
 
 @router.get("/_warmup/extract", status_code=204)
 async def warmup_extract(req: Request) -> Response:
-    """Prime the vision provider connection so the first /extract call is warm.
+    """Precalienta la conexión del provider de visión para que la primera llamada a /extract llegue caliente.
 
-    Deliberately uses probe(timeout=5) — a 5s deviation from the 30s default
-    because this is a best-effort fire-and-forget warmup; we swallow all
-    failures and always return 204 so the frontend never sees an error.
+    Deliberadamente usa probe(timeout=5) — una desviación de 5s respecto al
+    default de 30s porque este es un warmup best-effort y fire-and-forget;
+    tragamos todas las fallas y siempre retornamos 204 para que el frontend
+    nunca vea un error.
     """
     registry = getattr(req.app.state, "registry", None)
     if registry is not None:
@@ -206,7 +209,7 @@ async def warmup_extract(req: Request) -> Response:
             adapter = registry.get("vision")
             adapter.probe(timeout=5)
         except Exception:
-            pass  # warmup failure is silent — never propagate to caller
+            pass  # la falla del warmup es silenciosa — nunca se propaga a quien invoca
     return Response(status_code=204)
 
 
@@ -216,16 +219,17 @@ async def extract(
     req: Request,
     payload: ExtractRequest,
 ) -> ExtractResponse:
-    """Extract per-field inferences from a product image.
+    """Extrae inferencias por campo a partir de una imagen de producto.
 
-    Uses the vision provider (registry role "vision"); falls back to "llm" if
-    the vision role is unavailable (R2 mitigation).
+    Usa el provider de visión (rol "vision" del registry); cae a "llm" si el
+    rol de visión no está disponible (mitigación R2).
 
-    Reserved-prefix guard: POST to kit_id='_warmup' returns 404 — defensive
-    against POST collision with the GET /_warmup/extract warmup endpoint.
+    Guarda de prefijo reservado: POST con kit_id='_warmup' retorna 404 —
+    defensa ante colisión POST con el endpoint de warmup GET /_warmup/extract.
     """
-    # Warmup-prefix guard — paranoia: GET /_warmup/extract is distinct (GET vs POST),
-    # but a future route ordering change could cause POST collision.
+    # Guarda del prefijo de warmup — paranoia: GET /_warmup/extract es distinto
+    # (GET vs POST), pero un futuro cambio en el orden de rutas podría provocar
+    # una colisión POST.
     if kit_id == "_warmup":
         raise HTTPException(status_code=404, detail="reserved kit_id: _warmup")
 
@@ -233,7 +237,7 @@ async def extract(
     if registry is None:
         raise HTTPException(status_code=503, detail="registry not booted")
 
-    # Resolve adapter: vision preferred, llm fallback (R2).
+    # Resuelve el adapter: visión preferido, llm como fallback (R2).
     adapter: Any = None
     for role in ("vision", "llm"):
         try:
@@ -260,7 +264,7 @@ async def extract(
             )
             raw_text = vision_resp.text or ""
         else:
-            # Fallback: ChatLLM — include image_url in the prompt text
+            # Fallback: ChatLLM — incluye image_url en el texto del prompt
             from services.providers.base import Message
 
             messages = [

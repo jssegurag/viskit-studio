@@ -12,11 +12,11 @@ export interface SpecMarkdownProps {
 }
 
 /**
- * Spec column renderer.
+ * Renderizador de la columna de spec.
  *
- * Custom renderers map heading levels + body + code + tables to the
- * design-brief typography: Instrument Serif for h1/h2, Inter for h3/p,
- * JetBrains Mono for inline code, and a border-subtle table treatment.
+ * Los renderers personalizados mapean niveles de heading + body + code + tablas
+ * a la tipografía del design-brief: Instrument Serif para h1/h2, Inter para h3/p,
+ * JetBrains Mono para code inline, y un tratamiento de tabla con border-subtle.
  */
 export function SpecMarkdown({ src, className }: SpecMarkdownProps) {
   return (

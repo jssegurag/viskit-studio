@@ -1,49 +1,49 @@
 # Viskit Studio
 
-自托管商品视觉工作台。
+Mesa de trabajo visual para productos, autohospedada.
 
-![Viskit Studio 工作台生成预览](docs/assets/intro/workbench-generation-preview.png)
+![Vista previa de generación en la mesa de trabajo de Viskit Studio](docs/assets/intro/workbench-generation-preview.png)
 
-| 图片预览与二次编辑 | 商品套包概览 |
+| Vista previa de imagen y edición secundaria | Resumen del paquete de producto |
 | --- | --- |
-| ![图片预览弹窗](docs/assets/intro/asset-preview-dialog.png) | ![商品视觉套包示例](docs/assets/intro/marketing-kit-overview.jpg) |
+| ![Diálogo de vista previa de imagen](docs/assets/intro/asset-preview-dialog.png) | ![Ejemplo de paquete visual de producto](docs/assets/intro/marketing-kit-overview.jpg) |
 
-## 现在能做什么
+## Qué puedes hacer ahora
 
-- 商品图上传
-- 商品信息识别
-- 结构化 brief
-- 输出计划编辑
-- 支持白底图、模特图、试穿/买家秀、Banner、详情模块、14 图套包
-- 生成任务队列
-- 图片预览、下载、删除、二次编辑
-- 模板库
-- 服务商配置
+- Carga de imágenes de producto
+- Reconocimiento de información del producto
+- Brief estructurado
+- Edición del plan de salida
+- Soporte para imágenes con fondo blanco, imágenes con modelo, pruebas de uso / fotos de compradores, banners, módulos de detalle y paquetes de 14 imágenes
+- Cola de tareas de generación
+- Vista previa, descarga, eliminación y edición secundaria de imágenes
+- Biblioteca de plantillas
+- Configuración de proveedores
 - SQLite / PostgreSQL
 
-## 未来事项
+## Próximos pasos
 
-- 支持素材向量嵌入：为模板、历史生成图、用户上传参考图和可复用素材建立 embedding 索引。
-- 支持参考素材检索：根据商品 brief、类目、目标图位、平台尺寸和风格意图，检索相似构图、色彩、场景和历史成功案例。
-- 向量仅作为素材参考层：向量检索不直接决定最终画面，只用于找到可参考的素材、构图和风格线索。
-- 增强提示词组合：将商品信息、模板目标、参考素材特征、品牌约束、色彩锁定和负面约束组合成更稳定的生图提示词。
-- 支持参考图风格统一：筛选后的参考图可作为 image edit / reference image 输入，交给支持该能力的生图模型统一视觉风格。
-- 建立反馈闭环：用户下载、采纳、二次编辑或废弃的结果回写为素材质量信号，用于后续检索排序。
+- Soporte para embeddings vectoriales de recursos: construir un índice de embeddings para plantillas, imágenes generadas históricamente, imágenes de referencia subidas por el usuario y recursos reutilizables.
+- Soporte para recuperación de recursos de referencia: buscar composiciones, colores, escenas y casos de éxito históricos similares según el brief del producto, la categoría, la posición de imagen objetivo, el tamaño de la plataforma y la intención de estilo.
+- Los vectores solo funcionan como una capa de referencia de recursos: la recuperación por vectores no determina directamente la imagen final, solo se usa para encontrar recursos, composiciones y pistas de estilo de referencia.
+- Composición mejorada del prompt: combinar la información del producto, el objetivo de la plantilla, las características de los recursos de referencia, las restricciones de marca, el bloqueo de color y las restricciones negativas en prompts de generación de imágenes más estables.
+- Soporte para unificación de estilo con imágenes de referencia: las imágenes de referencia filtradas pueden usarse como entrada de image edit / reference image, entregándolas a modelos de generación de imágenes que soporten esa capacidad para unificar el estilo visual.
+- Establecer un ciclo de retroalimentación: los resultados descargados, adoptados, editados o descartados por el usuario se reescriben como señales de calidad de los recursos, para usarse en el orden de recuperación posterior.
 
-规划中的参考流程：
+Flujo de referencia planificado:
 
 ```mermaid
 flowchart TD
-    A["商品信息 / brief / 模板目标"] --> B["向量检索参考素材"]
-    B --> C["筛选素材<br/>类目、授权、品牌、色彩、构图、质量"]
-    C --> D["组合提示词<br/>商品身份 + 模板目标 + 参考素材特征 + 风格锁定"]
-    D --> E["参考图输入生图模型"]
-    E --> F["统一风格后生成视觉套包"]
+    A["Información del producto / brief / objetivo de plantilla"] --> B["Búsqueda vectorial de material de referencia"]
+    B --> C["Filtrar material<br/>Categoría, autorización, marca, color, composición, calidad"]
+    C --> D["Combinar prompt<br/>Identidad del producto + objetivo de plantilla + características de referencia + bloqueo de estilo"]
+    D --> E["Entrada de imagen de referencia al modelo generador"]
+    E --> F["Generar paquete visual con estilo unificado"]
 ```
 
-## Docker 部署
+## Despliegue con Docker
 
-`docker-compose.yml`：
+`docker-compose.yml`:
 
 ```yaml
 services:
@@ -63,9 +63,9 @@ services:
     restart: unless-stopped
 ```
 
-## 源码部署
+## Despliegue desde el código fuente
 
-安装 `make`：
+Instala `make`:
 
 ```bash
 # Debian / Ubuntu
@@ -78,37 +78,37 @@ xcode-select --install
 winget install -e --id GnuWin32.Make
 ```
 
-Windows 安装后，把这个目录加入系统 `Path`，然后重启 PowerShell / CMD：
+Después de instalarlo en Windows, agrega este directorio al `Path` del sistema y reinicia PowerShell / CMD:
 
 ```text
 C:\Program Files (x86)\GnuWin32\bin
 ```
 
-验证：
+Verifica:
 
 ```powershell
 make -v
 ```
 
-准备：
+Preparación:
 
 ```bash
 make install-prod
 ```
 
-构建：
+Construir:
 
 ```bash
 make build
 ```
 
-启动：
+Iniciar:
 
 ```bash
 make start
 ```
 
-## 开发者模式
+## Modo desarrollador
 
 ```bash
 make bootstrap
@@ -119,7 +119,7 @@ make db-migrate
 make dev
 ```
 
-## 检查
+## Verificaciones
 
 ```bash
 make lint
@@ -128,26 +128,26 @@ make test
 make web-build
 ```
 
-## 环境变量
+## Variables de entorno
 
-| 变量 | 用途 |
+| Variable | Uso |
 | --- | --- |
-| `VISKIT_WEB_PORT` | Web 端口，默认 `3068` |
-| `VISKIT_DATA_DIR` | 宿主机数据目录，默认 `./data` |
-| `VISKIT_DATABASE_URL` | Docker 里的数据库地址，默认 SQLite |
-| `VISKIT_GENERATION_JOB_CONCURRENCY` | 单个生成任务并发数，默认 `4` |
-| `NEXT_PUBLIC_API_BASE_URL` | 前端外部 API 地址；同源部署一般留空 |
-| `OPENAI_API_KEY` | OpenAI 或 OpenAI 兼容接口密钥 |
-| `ANTHROPIC_API_KEY` | Anthropic 兼容接口密钥 |
-| `APIMART_API_KEY` | API Mart 密钥 |
-| `CHATGPT2API_KEY` | chatgpt2api 密钥 |
-| `CPA_API_KEY` | CPA / CLIProxyAPI 密钥 |
-| `SUB2API_API_KEY` | Sub2API 密钥 |
-| `COMPLIANCE_SCREEN_API_KEY` | 合规检查服务密钥，可选 |
+| `VISKIT_WEB_PORT` | Puerto web, predeterminado `3068` |
+| `VISKIT_DATA_DIR` | Directorio de datos en el host, predeterminado `./data` |
+| `VISKIT_DATABASE_URL` | Dirección de la base de datos dentro de Docker, SQLite por defecto |
+| `VISKIT_GENERATION_JOB_CONCURRENCY` | Concurrencia de una sola tarea de generación, predeterminado `4` |
+| `NEXT_PUBLIC_API_BASE_URL` | Dirección externa de la API del frontend; déjala vacía si se despliega en el mismo origen |
+| `OPENAI_API_KEY` | Clave de OpenAI o de una interfaz compatible con OpenAI |
+| `ANTHROPIC_API_KEY` | Clave de interfaz compatible con Anthropic |
+| `APIMART_API_KEY` | Clave de API Mart |
+| `CHATGPT2API_KEY` | Clave de chatgpt2api |
+| `CPA_API_KEY` | Clave de CPA / CLIProxyAPI |
+| `SUB2API_API_KEY` | Clave de Sub2API |
+| `COMPLIANCE_SCREEN_API_KEY` | Clave del servicio de verificación de cumplimiento, opcional |
 
-## 服务商配置
+## Configuración de proveedores
 
-`data/config.yaml`：
+`data/config.yaml`:
 
 ```yaml
 providers:
@@ -176,9 +176,9 @@ providers:
     model: gpt-4.1-mini
 ```
 
-## 图片接口
+## Interfaz de imágenes
 
-OpenAI 兼容：
+Compatible con OpenAI:
 
 ```yaml
 providers:
@@ -189,19 +189,19 @@ providers:
     model: gpt-image-2
 ```
 
-接口：
+Endpoints:
 
 - `POST /v1/images/generations`
 - `POST /v1/images/edits`
 
-通用反代 / 网关：
+Proxies inversos / gateways generales:
 
 - CPA / CLIProxyAPI: https://github.com/router-for-me/CLIProxyAPI
 - Sub2API: https://github.com/Wei-Shaw/sub2api
 - New API: https://github.com/QuantumNous/new-api
 - chatgpt2api: https://github.com/basketikun/chatgpt2api
 
-`image_generation`：
+`image_generation`:
 
 ```yaml
 providers:
@@ -213,7 +213,7 @@ providers:
     model: gpt-image-2
 ```
 
-适配器：
+Adaptadores:
 
 ```text
 gemini
@@ -237,9 +237,9 @@ POSTGRES_USER=viskit
 POSTGRES_PASSWORD=viskit
 ```
 
-## 生成结果接口
+## Interfaz de resultados de generación
 
-示例：
+Ejemplo:
 
 ```json
 {
@@ -257,40 +257,40 @@ POSTGRES_PASSWORD=viskit
 }
 ```
 
-图片响应：
+Respuesta de la imagen:
 
 ```text
 Content-Type: image/png
 Cache-Control: no-store
 ```
 
-图片 ID：
+ID de imagen:
 
 ```text
 asset:{asset_id}
 kit-slot:{kit_id}:{slot_id}
 ```
 
-## 目录
+## Directorios
 
 ```text
-apps/api/              FastAPI 后端
-apps/web/              Next.js 前端
+apps/api/              Backend FastAPI
+apps/web/              Frontend Next.js
 apps/web/public/minipaint/
-                       内置 miniPaint 静态资源
-services/copywriter/   文案、合规、OCR
-services/editor/       图片编辑
-services/imagegen/     生图编排和模板
-services/providers/    服务商适配
-packages/schemas/      共享 schema
-infra/                 PostgreSQL 与迁移
+                       Recursos estáticos integrados de miniPaint
+services/copywriter/   Redacción, cumplimiento, OCR
+services/editor/       Edición de imágenes
+services/imagegen/     Orquestación de generación de imágenes y plantillas
+services/providers/    Adaptadores de proveedores
+packages/schemas/      Schemas compartidos
+infra/                 PostgreSQL y migraciones
 ```
 
-## 致谢
+## Agradecimientos
 
 - chatgpt2api: https://github.com/basketikun/chatgpt2api
 - miniPaint: https://github.com/viliusle/miniPaint
 
-## License
+## Licencia
 
-MIT. See [LICENSE](LICENSE).
+MIT. Consulta [LICENSE](LICENSE).

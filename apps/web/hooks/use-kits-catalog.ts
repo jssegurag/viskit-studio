@@ -5,11 +5,11 @@ import { type UseQueryResult, keepPreviousData, useQuery } from '@tanstack/react
 import type { KitListItem, KitListResponse } from '@/hooks/use-recent-kits';
 
 /**
- * GET /api/kits filter/sort/paginate inputs for the EPIC-8 Catalog screen.
+ * Entradas de filter/sort/paginate de GET /api/kits para la pantalla Catalog del EPIC-8.
  *
- * Wraps the same `/api/kits` route that `useRecentKits` already calls. The
- * backend bumped the `limit` ceiling to 100 and added `offset`, `status`,
- * `locale`, `min_score`, `category`, `sort`, `order` query params — see
+ * Envuelve la misma ruta `/api/kits` a la que `useRecentKits` ya llama. El
+ * backend subió el tope de `limit` a 100 y agregó los query params `offset`, `status`,
+ * `locale`, `min_score`, `category`, `sort`, `order` — ver
  * `apps/api/routes/kits.py:list_kits`.
  */
 export interface CatalogFilters {

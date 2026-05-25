@@ -1,10 +1,11 @@
-"""SQLAlchemy 2 engine + session factory.
+"""Motor de SQLAlchemy 2 y fábrica de sesiones.
 
-The runtime supports both PostgreSQL and SQLite:
+El runtime soporta tanto PostgreSQL como SQLite:
 
-- PostgreSQL remains the production-scale option.
-- SQLite is the zero-infra/default local and Docker option.  It stores JSON
-  payloads as TEXT and enables foreign keys/WAL on connect.
+- PostgreSQL sigue siendo la opción a escala de producción.
+- SQLite es la opción local y de Docker por defecto, sin infraestructura.
+  Almacena cargas útiles JSON como TEXT y habilita foreign keys/WAL en la
+  conexión.
 """
 
 from __future__ import annotations
@@ -35,11 +36,12 @@ def _truthy_env(name: str, *, default: bool = True) -> bool:
 
 
 def _database_url() -> str:
-    """Return the configured URL, defaulting to local SQLite.
+    """Retorna la URL configurada, por defecto SQLite local.
 
-    Historical examples used ``postgresql://`` while the project depends on
-    psycopg v3, whose SQLAlchemy driver name is ``postgresql+psycopg``.  Normalize
-    the URL so existing env files keep working.
+    Históricamente se usaban ejemplos con ``postgresql://`` mientras el
+    proyecto depende de psycopg v3, cuyo nombre de driver en SQLAlchemy es
+    ``postgresql+psycopg``. Normaliza la URL para que los archivos .env
+    existentes sigan funcionando.
     """
     raw = os.environ.get("DATABASE_URL", "sqlite:///data/viskit.db")
     if raw.startswith("postgresql://"):
@@ -100,12 +102,12 @@ def is_sqlite(session: Session | None = None) -> bool:
 
 
 def json_param(session: Session, name: str) -> str:
-    """Return a SQL fragment for a bound JSON parameter."""
+    """Retorna un fragmento SQL para un parámetro JSON ligado."""
     return f":{name}" if is_sqlite(session) else f"CAST(:{name} AS JSONB)"
 
 
 def array_param(session: Session, value: list[str]) -> list[str] | str:
-    """Encode a list for PostgreSQL TEXT[] or SQLite TEXT(JSON)."""
+    """Codifica una lista para PostgreSQL TEXT[] o SQLite TEXT(JSON)."""
     if not is_sqlite(session):
         return value
     import json
@@ -114,7 +116,7 @@ def array_param(session: Session, value: list[str]) -> list[str] | str:
 
 
 def get_session() -> Generator[Session, None, None]:
-    """FastAPI dependency that yields a SQLAlchemy session."""
+    """Dependencia de FastAPI que entrega una sesión de SQLAlchemy."""
     _get_engine()
     assert _SessionLocal is not None
     session: Session = _SessionLocal()
@@ -130,11 +132,11 @@ def get_session() -> Generator[Session, None, None]:
 
 @contextmanager
 def session_scope() -> Generator[Session, None, None]:
-    """Yield a standalone SQLAlchemy session for background tasks.
+    """Entrega una sesión SQLAlchemy independiente para tareas en segundo plano.
 
-    FastAPI request handlers should keep using :func:`get_session`; this helper
-    exists for in-process workers that need the same commit/rollback contract
-    outside the request dependency lifecycle.
+    Los handlers de requests de FastAPI deben seguir usando :func:`get_session`;
+    este helper existe para workers in-process que necesitan el mismo contrato
+    de commit/rollback fuera del ciclo de vida de la dependencia del request.
     """
     _get_engine()
     assert _SessionLocal is not None
@@ -150,7 +152,7 @@ def session_scope() -> Generator[Session, None, None]:
 
 
 async def ping_database(timeout: float = 2.0) -> str:
-    """Return 'connected' or 'disconnected'. Used by /health."""
+    """Retorna 'connected' o 'disconnected'. Usado por /health."""
     import asyncio
 
     def _check() -> str:
@@ -173,7 +175,7 @@ ping_postgres = ping_database
 
 
 def _execute_script(engine: Engine, sql: str) -> None:
-    """Execute a multi-statement migration script for the active DBAPI."""
+    """Ejecuta un script de migración con múltiples sentencias para el DBAPI activo."""
     raw: Any = engine.raw_connection()
     try:
         if engine.dialect.name == "sqlite":
@@ -394,7 +396,7 @@ CREATE INDEX IF NOT EXISTS cost_events_kit_role_idx ON cost_events(kit_id, role)
 
 CREATE TABLE IF NOT EXISTS custom_templates (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    locale TEXT NOT NULL CHECK (locale IN ('zh','en')),
+    locale TEXT NOT NULL CHECK (locale IN ('zh','en','es')),
     name TEXT NOT NULL CHECK (length(trim(name)) > 0),
     description TEXT,
     category TEXT,
@@ -417,7 +419,7 @@ CREATE TABLE IF NOT EXISTS template_schemes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL CHECK (length(trim(name)) > 0),
     description TEXT,
-    locale TEXT NOT NULL CHECK (locale IN ('zh','en')),
+    locale TEXT NOT NULL CHECK (locale IN ('zh','en','es')),
     enabled BOOLEAN NOT NULL DEFAULT 1,
     is_builtin BOOLEAN NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -452,7 +454,7 @@ CREATE INDEX IF NOT EXISTS kit_template_snapshots_kit_idx
 CREATE TABLE IF NOT EXISTS template_preview_runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     template_ref TEXT NOT NULL,
-    locale TEXT NOT NULL CHECK (locale IN ('zh','en')),
+    locale TEXT NOT NULL CHECK (locale IN ('zh','en','es')),
     sample_payload TEXT NOT NULL,
     prompt TEXT NOT NULL,
     png_path TEXT,
@@ -500,7 +502,7 @@ CREATE TABLE IF NOT EXISTS generation_jobs (
     cancel_requested BOOLEAN NOT NULL DEFAULT 0,
     source_image_ref TEXT NOT NULL REFERENCES source_images(id),
     user_prompt TEXT NOT NULL DEFAULT '',
-    locale TEXT NOT NULL CHECK (locale IN ('zh','en')),
+    locale TEXT NOT NULL CHECK (locale IN ('zh','en','es')),
     marketing_kit_id INTEGER REFERENCES marketing_kits(id) ON DELETE SET NULL,
     planner_payload TEXT NOT NULL DEFAULT '{}',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -567,7 +569,7 @@ def _mark_all_sqlite_migrations(engine: Engine) -> None:
 
 
 def _ensure_sqlite_compat_columns(engine: Engine) -> None:
-    """Additive compatibility for local SQLite DBs created before table unification."""
+    """Compatibilidad aditiva para bases SQLite locales creadas antes de la unificación de tablas."""
     additions = {
         "generated_assets": {
             "template_ref": "TEXT",
@@ -632,7 +634,7 @@ def _ensure_sqlite_compat_columns(engine: Engine) -> None:
 
 
 def generated_assets_use_text_ids(session: Session) -> bool:
-    """Return true when SQLite stores generated asset ids as caller-provided text."""
+    """Retorna true cuando SQLite almacena los ids de assets generados como texto provisto por quien invoca."""
     bind = session.get_bind()
     if bind.dialect.name != "sqlite":
         return False
@@ -642,12 +644,53 @@ def generated_assets_use_text_ids(session: Session) -> bool:
     return "INT" not in id_type
 
 
+_SQLITE_LOCALE_TABLES: tuple[str, ...] = (
+    "custom_templates",
+    "template_schemes",
+    "template_preview_runs",
+    "generation_jobs",
+)
+
+
+def _ensure_sqlite_locale_es(engine: Engine) -> None:
+    """Reescribe la CHECK constraint del campo `locale` para incluir `es`.
+
+    SQLite no permite alterar CHECK constraints con ALTER TABLE; el truco es
+    actualizar la DDL almacenada en `sqlite_master` con `PRAGMA writable_schema`
+    cuando la cadena vieja está presente. Idempotente: no toca tablas que ya
+    aceptan 'es'.
+    """
+    old_check = "CHECK (locale IN ('zh','en'))"
+    new_check = "CHECK (locale IN ('zh','en','es'))"
+    with engine.begin() as conn:
+        rows = conn.exec_driver_sql(
+            "SELECT name, sql FROM sqlite_master WHERE type='table' AND name IN ("
+            + ",".join("?" * len(_SQLITE_LOCALE_TABLES))
+            + ")",
+            _SQLITE_LOCALE_TABLES,
+        ).fetchall()
+        targets = [(row[0], row[1]) for row in rows if old_check in (row[1] or "")]
+        if not targets:
+            return
+        conn.exec_driver_sql("PRAGMA writable_schema = 1")
+        try:
+            for name, ddl in targets:
+                patched = ddl.replace(old_check, new_check)
+                conn.exec_driver_sql(
+                    "UPDATE sqlite_master SET sql = ? WHERE type='table' AND name = ?",
+                    (patched, name),
+                )
+        finally:
+            conn.exec_driver_sql("PRAGMA writable_schema = 0")
+
+
 def _ensure_sqlite_schema(engine: Engine) -> None:
     parsed = make_url(str(engine.url))
     if parsed.database not in {None, "", ":memory:"}:
         Path(str(parsed.database)).parent.mkdir(parents=True, exist_ok=True)
     _execute_script(engine, _SQLITE_SCHEMA)
     _ensure_sqlite_compat_columns(engine)
+    _ensure_sqlite_locale_es(engine)
     _mark_all_sqlite_migrations(engine)
 
 
@@ -676,7 +719,7 @@ def _ensure_postgres_schema(engine: Engine) -> None:
 
 
 def ensure_schema() -> None:
-    """Create/apply the database schema for the configured backend."""
+    """Crea/aplica el esquema de la base de datos para el backend configurado."""
     engine = _get_engine()
     if engine.dialect.name == "sqlite":
         _ensure_sqlite_schema(engine)
@@ -687,7 +730,7 @@ def ensure_schema() -> None:
 
 
 def ensure_default_workspace() -> None:
-    """Provision the single-tenant default user/workbench when absent."""
+    """Aprovisiona el usuario/workbench por defecto single-tenant cuando no existe."""
     engine = _get_engine()
     with engine.begin() as conn:
         user_id = conn.execute(text("SELECT MIN(id) FROM users")).scalar()

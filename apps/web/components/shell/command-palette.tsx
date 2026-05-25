@@ -17,7 +17,7 @@ import { subscribeOpenCommandPalette } from './command-palette-bus';
 import { pathnameForLocale, setLocaleCookie } from './locale-toggle-helpers';
 import { applyTheme, getCurrentTheme } from './theme-toggle-helpers';
 
-type Locale = 'zh' | 'en';
+type Locale = 'zh' | 'en' | 'es';
 
 export function CommandPalette() {
   const router = useRouter();
@@ -26,7 +26,7 @@ export function CommandPalette() {
   const t = useTranslations('palette');
   const [open, setOpen] = React.useState(false);
 
-  // Global Cmd+K / Ctrl+K toggle
+  // Toggle global Cmd+K / Ctrl+K
   React.useEffect(() => {
     function handleKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -38,12 +38,12 @@ export function CommandPalette() {
     return () => window.removeEventListener('keydown', handleKey);
   }, []);
 
-  // External "open" trigger from Topbar button
+  // Disparador externo "open" desde el botón del Topbar
   React.useEffect(() => subscribeOpenCommandPalette(() => setOpen(true)), []);
 
   const goDashboard = React.useCallback(() => {
     setOpen(false);
-    // Reuse the as-needed prefix logic instead of re-deriving it here.
+    // Reusar la lógica de prefijo as-needed en lugar de re-derivarla aquí.
     router.push(pathnameForLocale('/dashboard', locale));
   }, [locale, router]);
 

@@ -19,7 +19,7 @@ import { openCommandPalette } from './command-palette-bus';
 import { pathnameForLocale, setLocaleCookie } from './locale-toggle-helpers';
 import { applyTheme, getCurrentTheme, readStoredTheme } from './theme-toggle-helpers';
 
-type Locale = 'zh' | 'en';
+type Locale = 'zh' | 'en' | 'es';
 
 function HealthChip() {
   const t = useTranslations('topbar');
@@ -47,7 +47,7 @@ export function Topbar() {
   const t = useTranslations('topbar');
   const [theme, setTheme] = React.useState<'dark' | 'light'>('dark');
 
-  // Hydrate theme from storage on mount + reflect data-theme attribute
+  // Hidratar el tema desde storage en el mount y reflejar el atributo data-theme
   React.useEffect(() => {
     const stored = readStoredTheme();
     applyTheme(stored);
@@ -107,7 +107,7 @@ export function Topbar() {
               aria-label="Switch to Chinese"
             >
               <LocaleFlag locale="zh" />
-              <span>中文</span>
+              <span>Chino</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() => handleSelectLocale('en')}
@@ -115,6 +115,13 @@ export function Topbar() {
             >
               <LocaleFlag locale="en" />
               <span>English</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => handleSelectLocale('es')}
+              aria-label="Switch to Spanish"
+            >
+              <LocaleFlag locale="es" />
+              <span>Español</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

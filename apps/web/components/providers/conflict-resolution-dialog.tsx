@@ -19,11 +19,12 @@ export interface ConflictResolutionDialogProps {
 }
 
 /**
- * Three-pane conflict-resolution dialog for ADR-010 v2 checksum mismatches.
+ * Diálogo de resolución de conflictos de tres paneles para los mismatch de
+ * checksum del ADR-010 v2.
  *
- * Layout: yours / on-disk / proposed-merged (editable).  Three actions in
- * the footer dispatch to the parent — the parent owns the actual save +
- * checksum refresh.
+ * Layout: tuyo / en-disco / merged-propuesto (editable). Tres acciones en
+ * el footer despachan al padre — el padre es dueño del save real + refresh
+ * del checksum.
  */
 export function ConflictResolutionDialog({
   open,

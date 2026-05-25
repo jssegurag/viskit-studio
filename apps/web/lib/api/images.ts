@@ -57,11 +57,12 @@ export interface ExportedEditorProject {
 }
 
 /**
- * Stable editor image id contract.
+ * Contrato estable de id de imagen del editor.
  *
- * Keep ids URL-segment-safe and slash-free so the same value can move through
- * catalog preview, `/editor/[image_id]`, `/api/images/{image_id}/bytes`, edit
- * jobs, and replace/copy save calls without hidden context.
+ * Mantener los ids seguros como segmento de URL y sin barras para que el mismo
+ * valor pueda transitar por la previsualización del catálogo, `/editor/[image_id]`,
+ * `/api/images/{image_id}/bytes`, jobs de edición y llamadas de save replace/copy
+ * sin contexto oculto.
  */
 export function encodeKitSlotImageId(kitId: number, slotId: string): string {
   return `kit-slot:${kitId}:${slotId}`;
@@ -92,7 +93,7 @@ async function readErrorDetail(response: Response, fallback: string): Promise<st
       return body.detail.code;
     }
   } catch {
-    // Keep status fallback for non-JSON responses.
+    // Mantener el respaldo basado en status para respuestas no-JSON.
   }
   return fallback;
 }

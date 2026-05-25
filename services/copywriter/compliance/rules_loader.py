@@ -1,19 +1,19 @@
-"""Compliance ruleset loader.
+"""Loader del ruleset de compliance.
 
-Loads the bundled per-locale YAML files at ``services/copywriter/compliance/
-rules/{zh,en}.yaml`` into typed :class:`Ruleset` instances.  The loader is
-deliberately schema-light — it validates the bits needed by
-:mod:`services.copywriter.compliance.scorer` and rejects only structural
-mistakes that would corrupt downstream scoring.
+Carga los archivos YAML por locale empaquetados en ``services/copywriter/
+compliance/rules/{zh,en}.yaml`` a instancias tipadas de :class:`Ruleset`.
+El loader es deliberadamente liviano en esquema — valida los bits que
+necesita :mod:`services.copywriter.compliance.scorer` y solo rechaza errores
+estructurales que corromperían el scoring downstream.
 
-ADR references:
-  - ADR-005: ``compliance_screen`` is a required provider role; rule-data here
-    is consumed by both the rule-based scorer and the LLM pre-flight system
-    prompt builder.
-  - ADR-009: ``zh`` is enforcing (hard-blocking); ``en`` is advisory only —
-    the loader exposes :attr:`Ruleset.advisory_mode` so the scorer can
-    downgrade severities defensively even if a future data edit slips a
-    ``hard_block`` into ``en.yaml``.
+Referencias ADR:
+  - ADR-005: ``compliance_screen`` es un rol de provider requerido; los datos
+    de reglas aquí los consumen tanto el scorer basado en reglas como el
+    constructor del system prompt LLM de pre-flight.
+  - ADR-009: ``zh`` es enforcing (hard-blocking); ``en`` es solo advisory —
+    el loader expone :attr:`Ruleset.advisory_mode` para que el scorer pueda
+    degradar severidades defensivamente, incluso si una edición futura de
+    datos cuela un ``hard_block`` en ``en.yaml``.
 """
 
 from __future__ import annotations
@@ -34,19 +34,24 @@ __all__ = [
 ]
 
 
-SUPPORTED_LOCALES: frozenset[str] = frozenset({"zh", "en"})
+SUPPORTED_LOCALES: frozenset[str] = frozenset({"zh", "en", "es"})
+
+# El locale `es` no tiene su propio ruleset YAML; reutiliza el de `en` (advisory).
+# El advisory mode protege la salida si futuros editores cuelan severidad
+# hard_block.
+_LOCALE_FALLBACK: dict[str, str] = {"es": "en"}
 
 Severity = Literal["hard_block", "warning", "advisory"]
 _VALID_SEVERITIES: frozenset[str] = frozenset({"hard_block", "warning", "advisory"})
 
 
 class RulesetLoadError(ValueError):
-    """Raised when the YAML data file is structurally invalid."""
+    """Se lanza cuando el archivo YAML de datos es estructuralmente inválido."""
 
 
 @dataclass(frozen=True, slots=True)
 class ForbiddenTerm:
-    """One row of the compliance ruleset."""
+    """Una fila del ruleset de compliance."""
 
     rule_id: str
     term: str
@@ -57,14 +62,15 @@ class ForbiddenTerm:
 
 @dataclass(frozen=True, slots=True)
 class Ruleset:
-    """Loaded ruleset for a single locale.
+    """Ruleset cargado para un único locale.
 
-    ``tiers`` maps tier-name -> tuple of forbidden terms (preserves YAML order).
-    ``forbidden_terms`` is the flattened list across all tiers for callers that
-    don't care about tier structure (e.g. the scorer's main matching loop).
-    ``advisory_mode`` is ``True`` for any locale whose top-level ``mode`` field
-    is ``"warning-only"`` — the scorer reads this flag to downgrade severities
-    and set ``ScoreResult.advisory``.
+    ``tiers`` mapea tier-name -> tupla de términos prohibidos (preserva el
+    orden del YAML). ``forbidden_terms`` es la lista plana a lo largo de
+    todos los tiers para callers a los que no les importa la estructura de
+    tier (ej. el loop principal de matching del scorer). ``advisory_mode``
+    es ``True`` para cualquier locale cuyo campo ``mode`` a nivel raíz sea
+    ``"warning-only"`` — el scorer lee esta flag para degradar severidades
+    y setear ``ScoreResult.advisory``.
     """
 
     locale: str
@@ -79,25 +85,27 @@ def _rules_dir() -> Path:
 
 
 @lru_cache(maxsize=4)
-def load_ruleset(locale: Literal["zh", "en"]) -> Ruleset:
-    """Load and validate the YAML ruleset for *locale*.
+def load_ruleset(locale: Literal["zh", "en", "es"]) -> Ruleset:
+    """Carga y valida el ruleset YAML para *locale*.
 
-    Cached because the rule files are immutable on disk and consumers
-    (``scorer.score_spec``, ``preflight.run_preflight``) hit this on every
-    request.  :class:`Ruleset` is a frozen dataclass with frozen-tuple
-    members, so the shared cache value is safe to hand out.
+    Cacheado porque los archivos de reglas son inmutables en disco y los
+    consumidores (``scorer.score_spec``, ``preflight.run_preflight``) lo
+    golpean en cada request. :class:`Ruleset` es un dataclass frozen con
+    miembros tipo tupla frozen, así que el valor compartido del caché es
+    seguro de entregar.
 
     Raises:
-        ValueError: if *locale* is not in :data:`SUPPORTED_LOCALES`.
-        RulesetLoadError: if the YAML file is missing or structurally invalid
-            (missing keys, unknown severity, duplicate rule_id).
+        ValueError: si *locale* no está en :data:`SUPPORTED_LOCALES`.
+        RulesetLoadError: si el archivo YAML falta o es estructuralmente
+            inválido (claves faltantes, severity desconocido, rule_id duplicado).
     """
     if locale not in SUPPORTED_LOCALES:
         raise ValueError(
             f"unsupported locale {locale!r}; expected one of {sorted(SUPPORTED_LOCALES)}"
         )
 
-    path = _rules_dir() / f"{locale}.yaml"
+    source_locale = _LOCALE_FALLBACK.get(locale, locale)
+    path = _rules_dir() / f"{source_locale}.yaml"
     if not path.is_file():
         raise RulesetLoadError(f"ruleset file not found: {path}")
 
@@ -105,9 +113,9 @@ def load_ruleset(locale: Literal["zh", "en"]) -> Ruleset:
     if not isinstance(raw_obj, dict):
         raise RulesetLoadError(f"ruleset {path.name}: top-level must be a mapping")
 
-    if raw_obj.get("locale") != locale:
+    if raw_obj.get("locale") != source_locale:
         raise RulesetLoadError(
-            f"ruleset {path.name}: locale field {raw_obj.get('locale')!r} != expected {locale!r}"
+            f"ruleset {path.name}: locale field {raw_obj.get('locale')!r} != expected {source_locale!r}"
         )
 
     mode = raw_obj.get("mode", "enforcing")

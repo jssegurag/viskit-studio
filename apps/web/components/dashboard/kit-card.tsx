@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 
 export interface KitCardProps {
   kit: KitListItem;
-  locale: 'zh' | 'en';
+  locale: 'zh' | 'en' | 'es';
   onClick?: () => void;
   onImageClick?: (imageIndex: number) => void;
   openImageLabel?: string;
@@ -63,7 +63,7 @@ export function KitCard({ kit, locale, onClick, onImageClick, openImageLabel }: 
   const emptyThumbs = thumbs
     .map((src, index) => ({ src, imageId: imageIdForCatalogItem(kit, index) }))
     .filter((thumb) => !thumb.src);
-  const localeBadge: 'zh' | 'en' = (kit.locale ?? '').toLowerCase().startsWith('en') ? 'en' : 'zh';
+  const localeBadge: 'zh' | 'en' | 'es' = (kit.locale ?? '').toLowerCase().startsWith('en') ? 'en' : 'zh';
   const kind = statusKind(kit.status);
   return (
     <article

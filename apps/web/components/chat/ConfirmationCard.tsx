@@ -38,7 +38,7 @@ export interface ConfirmationCardProps {
 }
 
 // ---------------------------------------------------------------------------
-// Helpers
+// Utilidades
 // ---------------------------------------------------------------------------
 const FIELD_INPUT_CLS =
   'rounded-input border border-border-subtle bg-surface-02 px-s-2 py-s-1 text-sm text-ink-primary w-full focus:outline-none focus:ring-1 focus:ring-accent';
@@ -46,10 +46,10 @@ const TEXTAREA_INPUT_CLS =
   'min-h-20 rounded-input border border-border-subtle bg-surface-02 px-s-2 py-s-1 text-sm text-ink-primary w-full focus:outline-none focus:ring-1 focus:ring-accent';
 
 const PRODUCT_TYPE_OPTIONS = [
-  { value: 'blue_hat', label: '蓝帽/保健' },
-  { value: 'sports', label: '运动' },
-  { value: 'general_food', label: '普通食品' },
-  { value: 'other', label: '其他' },
+  { value: 'blue_hat', label: 'Suplemento/Salud' },
+  { value: 'sports', label: 'Deporte' },
+  { value: 'general_food', label: 'Alimentos generales' },
+  { value: 'other', label: 'Otro' },
 ] as const;
 
 const FULL_KIT_SLOTS = [
@@ -78,23 +78,23 @@ function manualPlanId(kind: ManualPlanKind): string {
 const WORKFLOW_STEPS = [
   {
     id: 'input',
-    title: '输入 / 提取',
-    desc: '源图与需求已转成商品字段',
+    title: 'Entrada / Extracción',
+    desc: 'La imagen fuente y los requisitos se convirtieron en campos del producto',
   },
   {
     id: 'brief',
-    title: 'LLM Brief',
-    desc: '编辑结构化生成文本',
+    title: 'Brief del LLM',
+    desc: 'Edita el texto estructurado de generación',
   },
   {
     id: 'rewrite',
-    title: '二次改写',
-    desc: '查看 LLM 输出规格',
+    title: 'Reescritura',
+    desc: 'Revisa la especificación generada por el LLM',
   },
   {
     id: 'generate',
-    title: '进入生图流',
-    desc: '确认后创建生成任务',
+    title: 'Iniciar generación',
+    desc: 'Al confirmar se crea la tarea de generación',
   },
 ] as const;
 
@@ -125,8 +125,8 @@ function makeFullKitPlanItem(slotId: string): GenerationPlanItem {
   return {
     id: `full-kit-${slotId}`,
     output_kind: isHero ? 'hero' : 'detail',
-    title: `${slotId} · ${isHero ? '主图' : '详情图'}`,
-    reason: '完整 14 图兼容模式',
+    title: `${slotId} · ${isHero ? 'Imagen principal' : 'Imagen de detalle'}`,
+    reason: 'Modo compatible: kit completo de 14 imágenes',
     template_ref: null,
     template_name: null,
     aspect_ratio: isHero ? '1:1' : '3:4',
@@ -136,7 +136,7 @@ function makeFullKitPlanItem(slotId: string): GenerationPlanItem {
   };
 }
 
-function makeManualPlanItem(kind: ManualPlanKind, locale: 'zh' | 'en'): GenerationPlanItem {
+function makeManualPlanItem(kind: ManualPlanKind, locale: 'zh' | 'en' | 'es'): GenerationPlanItem {
   const presets: Record<
     ManualPlanKind,
     Pick<
@@ -146,30 +146,30 @@ function makeManualPlanItem(kind: ManualPlanKind, locale: 'zh' | 'en'): Generati
   > = {
     white_bg: {
       output_kind: 'white_bg',
-      title: '白底产品主图',
+      title: 'Imagen principal con fondo blanco',
       template_ref: `builtin:${locale}:hero-image`,
-      template_name: '白底/纯色底产品主图',
+      template_name: 'Imagen principal con fondo blanco/sólido',
       aspect_ratio: '1:1',
     },
     model_showcase: {
       output_kind: 'custom',
-      title: '模特展示图',
+      title: 'Imagen con modelo',
       template_ref: `builtin:${locale}:model-showcase`,
-      template_name: '模特展示图',
+      template_name: 'Imagen con modelo',
       aspect_ratio: '4:5',
     },
     ugc_style: {
       output_kind: 'custom',
-      title: '试穿 / 买家秀',
+      title: 'Prueba / Reseña de comprador',
       template_ref: `builtin:${locale}:ugc-style`,
-      template_name: 'UGC风格/买家秀',
+      template_name: 'Estilo UGC / Reseña de comprador',
       aspect_ratio: '4:5',
     },
     banner: {
       output_kind: 'banner',
-      title: '促销海报 / Banner',
+      title: 'Banner / Póster promocional',
       template_ref: `builtin:${locale}:poster-banner`,
-      template_name: '促销海报 / Banner',
+      template_name: 'Banner / Póster promocional',
       aspect_ratio: '16:9',
     },
   };
@@ -177,7 +177,7 @@ function makeManualPlanItem(kind: ManualPlanKind, locale: 'zh' | 'en'): Generati
   return {
     id: manualPlanId(kind),
     ...preset,
-    reason: '用户手动添加',
+    reason: 'Agregado manualmente por el usuario',
     destination_type: 'asset',
     slot_id: null,
     enabled: true,
@@ -185,10 +185,10 @@ function makeManualPlanItem(kind: ManualPlanKind, locale: 'zh' | 'en'): Generati
 }
 
 function sourceLabel(source: GenerationPlan['plan_source']): string {
-  if (source === 'explicit') return '用户指定';
-  if (source === 'fallback') return '默认计划';
-  if (source === 'manual') return '手动编辑';
-  return '智能推荐';
+  if (source === 'explicit') return 'Indicado por el usuario';
+  if (source === 'fallback') return 'Plan por defecto';
+  if (source === 'manual') return 'Editado manualmente';
+  return 'Recomendación inteligente';
 }
 
 function textValue(value: unknown): string {
@@ -201,7 +201,7 @@ function colorValue(value: unknown): string {
 }
 
 // ---------------------------------------------------------------------------
-// Per-field editable cell
+// Celda editable por campo
 // ---------------------------------------------------------------------------
 interface EditableCellProps {
   label: string;
@@ -262,10 +262,10 @@ function EditableCell({
 }
 
 // ---------------------------------------------------------------------------
-// Color swatch (read-only, minimal mode)
+// Muestra de color (solo lectura, modo mínimo)
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
-// Main component
+// Componente principal
 // ---------------------------------------------------------------------------
 export function ConfirmationCard({
   inferred,
@@ -274,13 +274,15 @@ export function ConfirmationCard({
   onRewriteBrief,
   onModeChange,
 }: ConfirmationCardProps) {
-  const locale = useLocale() as 'zh' | 'en';
+  const uiLocale = useLocale();
+  const locale: 'zh' | 'en' | 'es' =
+    uiLocale === 'zh' ? 'zh' : uiLocale === 'es' ? 'es' : 'en';
   const confirmation_mode = useChatStore((s) => s.confirmation_mode);
   const setConfirmationMode = useChatStore((s) => s.setConfirmationMode);
   const setOutputPlan = useChatStore((s) => s.setOutputPlan);
   const activeJobId = useChatStore((s) => s.active_job_id);
 
-  // Local editable copy of spec fields
+  // Copia local editable de los campos de spec
   const [spec, setSpec] = React.useState<InferredSpec>(() => normalizeInferredSpec(inferred));
   const [plan, setPlan] = React.useState<GenerationPlan>(() => outputPlan);
   const [guardNote, setGuardNote] = React.useState<string | null>(null);
@@ -299,7 +301,7 @@ export function ConfirmationCard({
     )
   );
 
-  // Determine effective mode — default to minimal when store is null
+  // Determinar el modo efectivo — por defecto 'minimal' cuando el store es null
   const mode: ConfirmationMode = confirmation_mode ?? 'minimal';
 
   React.useEffect(() => {
@@ -443,7 +445,7 @@ export function ConfirmationCard({
     ]);
     commitBriefDraft({
       ...briefDraft,
-      selling_points: [...briefDraft.selling_points, '新的卖点'],
+      selling_points: [...briefDraft.selling_points, 'Nuevo punto clave'],
     });
   }
 
@@ -466,7 +468,7 @@ export function ConfirmationCard({
 
   async function handleRewriteBrief() {
     if (!onRewriteBrief) {
-      setGuardNote('当前环境未接入 LLM 改写接口，可直接确认进入生图流。');
+      setGuardNote('El entorno actual no tiene conectado el endpoint de reescritura del LLM; puedes confirmar directamente para iniciar la generación.');
       return;
     }
     setRewriteStatus('loading');
@@ -482,11 +484,11 @@ export function ConfirmationCard({
     }
   }
 
-  // Polish Queue #1 — onStart guard
+  // Polish Queue #1 — guarda de onStart
   function handleStart() {
     const selectedItems = plan.items.filter((item) => item.enabled);
     if (selectedItems.length === 0) {
-      setGuardNote('请至少保留一个输出项');
+      setGuardNote('Deja al menos una salida activa');
       return;
     }
     onStart(
@@ -515,7 +517,7 @@ export function ConfirmationCard({
   const rewriteCanFeedGeneration = Boolean(rewriteSpecResponse && !rewriteIsStale);
 
   // ---------------------------------------------------------------------------
-  // Render
+  // Renderizado
   // ---------------------------------------------------------------------------
   return (
     <div
@@ -523,7 +525,7 @@ export function ConfirmationCard({
       data-testid-mode={`card-mode-${mode}`}
       className="rounded-xl border border-border-subtle bg-surface-01 p-s-4 flex flex-col gap-s-4"
     >
-      {/* Hidden testid element for mode */}
+      {/* Elemento testid oculto para el modo */}
       <span data-testid={`card-mode-${mode}`} className="sr-only" />
 
       <div
@@ -532,16 +534,16 @@ export function ConfirmationCard({
       >
         <div className="mb-s-3 flex items-center justify-between gap-s-2">
           <div>
-            <p className="font-mono text-xs uppercase tracking-wider text-ink-faint">工作流导向</p>
+            <p className="font-mono text-xs uppercase tracking-wider text-ink-faint">Guía del flujo</p>
             <h2 className="mt-1 text-base font-semibold text-ink-primary">
-              从结构化 brief 到生图任务
+              Del brief estructurado a la tarea de generación
             </h2>
           </div>
           <span className="rounded-full border border-accent/40 px-s-2 py-s-1 text-xs text-accent">
-            已选 {selectedPlanCount} 个输出
+            {selectedPlanCount} salidas seleccionadas
           </span>
         </div>
-        <ol className="m-0 grid list-none gap-s-2 p-0 sm:grid-cols-4" aria-label="套包生成工作流">
+        <ol className="m-0 grid list-none gap-s-2 p-0 sm:grid-cols-4" aria-label="Flujo de generación del kit">
           {WORKFLOW_STEPS.map((step, index) => {
             const isCurrent = step.id === workflowCurrentStep;
             const isCompleted =
@@ -592,7 +594,7 @@ export function ConfirmationCard({
               Combined LLM Brief
             </h3>
             <p className="mt-1 text-ink-muted">
-              这里是 LLM 改写和后续生图共用的结构化文本；编辑后会同步商品字段与输出计划。
+              Este es el texto estructurado que comparten la reescritura del LLM y la generación posterior; al editarlo se sincronizan los campos del producto y el plan de salida.
             </p>
           </div>
           <button
@@ -605,7 +607,7 @@ export function ConfirmationCard({
               'disabled:pointer-events-none disabled:opacity-50'
             )}
           >
-            {rewriteStatus === 'loading' ? 'LLM 改写中…' : 'LLM 改写 brief'}
+            {rewriteStatus === 'loading' ? 'LLM reescribiendo…' : 'Reescribir brief con LLM'}
           </button>
         </div>
 
@@ -613,7 +615,7 @@ export function ConfirmationCard({
           <div className="grid gap-s-2">
             <div className="grid gap-s-2 sm:grid-cols-2">
               <label className="flex flex-col gap-s-1">
-                <span className="font-mono uppercase tracking-wider text-ink-faint">产品名</span>
+                <span className="font-mono uppercase tracking-wider text-ink-faint">Nombre del producto</span>
                 <input
                   type="text"
                   value={briefDraft.product.name}
@@ -622,7 +624,7 @@ export function ConfirmationCard({
                 />
               </label>
               <label className="flex flex-col gap-s-1">
-                <span className="font-mono uppercase tracking-wider text-ink-faint">品牌</span>
+                <span className="font-mono uppercase tracking-wider text-ink-faint">Marca</span>
                 <input
                   type="text"
                   value={briefDraft.product.brand}
@@ -631,7 +633,7 @@ export function ConfirmationCard({
                 />
               </label>
               <label className="flex flex-col gap-s-1">
-                <span className="font-mono uppercase tracking-wider text-ink-faint">品类</span>
+                <span className="font-mono uppercase tracking-wider text-ink-faint">Categoría</span>
                 <input
                   type="text"
                   value={briefDraft.product.category}
@@ -640,7 +642,7 @@ export function ConfirmationCard({
                 />
               </label>
               <label className="flex flex-col gap-s-1">
-                <span className="font-mono uppercase tracking-wider text-ink-faint">商品类型</span>
+                <span className="font-mono uppercase tracking-wider text-ink-faint">Tipo de producto</span>
                 <select
                   value={briefDraft.product.product_type}
                   onChange={(e) => updateBriefProduct('product_type', e.target.value)}
@@ -654,7 +656,7 @@ export function ConfirmationCard({
                 </select>
               </label>
               <label className="flex flex-col gap-s-1">
-                <span className="font-mono uppercase tracking-wider text-ink-faint">品牌色</span>
+                <span className="font-mono uppercase tracking-wider text-ink-faint">Color de marca</span>
                 <span className="flex items-center gap-s-2">
                   <input
                     type="color"
@@ -671,7 +673,7 @@ export function ConfirmationCard({
                 </span>
               </label>
               <label className="flex flex-col gap-s-1">
-                <span className="font-mono uppercase tracking-wider text-ink-faint">价格</span>
+                <span className="font-mono uppercase tracking-wider text-ink-faint">Precio</span>
                 <input
                   type="number"
                   value={briefDraft.product.price}
@@ -683,18 +685,18 @@ export function ConfirmationCard({
 
             <div className="rounded-input border border-border-subtle bg-surface-01 p-s-2">
               <div className="mb-s-2 flex items-center justify-between gap-s-2">
-                <span className="font-mono uppercase tracking-wider text-ink-faint">卖点</span>
+                <span className="font-mono uppercase tracking-wider text-ink-faint">Puntos clave</span>
                 <button
                   type="button"
                   onClick={addBriefSellingPoint}
                   className="text-accent underline-offset-4 hover:underline"
                 >
-                  添加卖点
+                  Agregar punto clave
                 </button>
               </div>
               <div className="flex flex-col gap-s-2">
                 {briefDraft.selling_points.length === 0 ? (
-                  <p className="text-ink-muted">暂无卖点；可添加后交给 LLM 改写。</p>
+                  <p className="text-ink-muted">Aún no hay puntos clave; agrégalos y déjaselos al LLM para reescribir.</p>
                 ) : (
                   sellingPointRows.map(({ key, point }, index) => (
                     <div key={key} className="flex items-start gap-s-2">
@@ -702,15 +704,15 @@ export function ConfirmationCard({
                         value={point}
                         onChange={(e) => updateBriefSellingPoint(index, e.target.value)}
                         className={TEXTAREA_INPUT_CLS}
-                        aria-label={`卖点 ${index + 1}`}
+                        aria-label={`Punto clave ${index + 1}`}
                       />
                       <button
                         type="button"
                         onClick={() => removeBriefSellingPoint(index)}
                         className="pt-s-1 text-ink-faint hover:text-danger"
-                        aria-label={`移除卖点 ${index + 1}`}
+                        aria-label={`Quitar punto clave ${index + 1}`}
                       >
-                        移除
+                        Quitar
                       </button>
                     </div>
                   ))
@@ -721,12 +723,12 @@ export function ConfirmationCard({
 
           <div className="rounded-input border border-border-subtle bg-surface-01 p-s-2">
             <div className="mb-s-2 flex items-center justify-between gap-s-2">
-              <span className="font-mono uppercase tracking-wider text-ink-faint">输出 brief</span>
-              <span className="text-ink-muted">{briefDraft.outputs.length} 项</span>
+              <span className="font-mono uppercase tracking-wider text-ink-faint">Brief de salidas</span>
+              <span className="text-ink-muted">{briefDraft.outputs.length} ítems</span>
             </div>
             <div className="max-h-[360px] space-y-s-2 overflow-auto pr-s-1">
               {briefDraft.outputs.length === 0 ? (
-                <p className="text-ink-muted">暂无输出项；可在下方输出计划添加。</p>
+                <p className="text-ink-muted">Aún no hay salidas; agrégalas en el plan de salida más abajo.</p>
               ) : (
                 briefDraft.outputs.map((output, index) => (
                   <div
@@ -746,7 +748,7 @@ export function ConfirmationCard({
                         className="mt-1"
                       />
                       <span className="min-w-0 text-sm font-medium text-ink-primary">
-                        {index + 1}. {output.title || '未命名输出'}
+                        {index + 1}. {output.title || 'Salida sin nombre'}
                       </span>
                     </label>
                     <div className="grid gap-s-2">
@@ -755,14 +757,14 @@ export function ConfirmationCard({
                         value={output.title}
                         onChange={(e) => updateBriefOutput(output.id, { title: e.target.value })}
                         className={FIELD_INPUT_CLS}
-                        aria-label={`输出 ${index + 1} 标题`}
+                        aria-label={`Título de la salida ${index + 1}`}
                       />
                       <textarea
                         value={output.reason}
                         onChange={(e) => updateBriefOutput(output.id, { reason: e.target.value })}
                         className={TEXTAREA_INPUT_CLS}
-                        aria-label={`输出 ${index + 1} 生成意图`}
-                        placeholder="写清这个输出的画面目标、文案方向或模板理由"
+                        aria-label={`Intención de generación de la salida ${index + 1}`}
+                        placeholder="Describe el objetivo visual, el rumbo del texto o el motivo de la plantilla para esta salida"
                       />
                       <div className="grid gap-s-2 sm:grid-cols-2">
                         <input
@@ -772,7 +774,7 @@ export function ConfirmationCard({
                             updateBriefOutput(output.id, { output_kind: e.target.value })
                           }
                           className={FIELD_INPUT_CLS}
-                          aria-label={`输出 ${index + 1} 类型`}
+                          aria-label={`Tipo de la salida ${index + 1}`}
                         />
                         <input
                           type="text"
@@ -781,7 +783,7 @@ export function ConfirmationCard({
                             updateBriefOutput(output.id, { aspect_ratio: e.target.value })
                           }
                           className={FIELD_INPUT_CLS}
-                          aria-label={`输出 ${index + 1} 比例`}
+                          aria-label={`Proporción de la salida ${index + 1}`}
                           placeholder="1:1 / 16:9 / 3:4"
                         />
                       </div>
@@ -795,7 +797,7 @@ export function ConfirmationCard({
 
         {rewriteStatus === 'error' && (
           <div className="mt-s-3 rounded-input bg-danger/10 px-s-3 py-s-2 text-xs text-danger">
-            LLM 改写失败：{rewriteError ?? '未知错误'}
+            Falló la reescritura del LLM: {rewriteError ?? 'Error desconocido'}
           </div>
         )}
         {rewriteSpecResponse && (
@@ -805,11 +807,11 @@ export function ConfirmationCard({
           >
             <div className="mb-s-2 flex flex-wrap items-center justify-between gap-s-2">
               <div>
-                <p className="font-mono uppercase tracking-wider text-ink-faint">LLM 改写结果</p>
+                <p className="font-mono uppercase tracking-wider text-ink-faint">Resultado de la reescritura del LLM</p>
                 <p className="mt-1 text-ink-muted">
                   {rewriteIsStale
-                    ? 'brief 已再次编辑；重新改写后才会把这版结果带入生图。'
-                    : '这版规格会随确认动作进入生图任务。'}
+                    ? 'El brief volvió a editarse; vuelve a reescribirlo para llevar este resultado a la generación.'
+                    : 'Esta versión de la especificación se enviará a la tarea de generación al confirmar.'}
                 </p>
               </div>
               <span
@@ -818,7 +820,7 @@ export function ConfirmationCard({
                   rewriteIsStale ? 'bg-amber-400/10 text-amber-600' : 'bg-accent/10 text-accent'
                 )}
               >
-                {rewriteIsStale ? '已过期' : '可用于生成'}
+                {rewriteIsStale ? 'Desactualizado' : 'Listo para generar'}
               </span>
             </div>
             <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-input bg-surface-02 p-s-2 text-[11px] leading-relaxed text-ink-secondary">
@@ -834,38 +836,38 @@ export function ConfirmationCard({
         </div>
       )}
 
-      {/* ── EXPANDED mode — all fields ── */}
+      {/* ── Modo EXPANDED — todos los campos ── */}
       {mode === 'expanded' && (
         <div className="flex flex-col gap-s-3">
           {spec.name && (
             <EditableCell
-              label="产品名"
+              label="Nombre del producto"
               field={spec.name}
               fieldName="name"
               onChange={(val) => updateField('name', val)}
             />
           )}
           <EditableCell
-            label="品牌"
+            label="Marca"
             field={spec.brand}
             fieldName="brand"
             onChange={(val) => updateField('brand', val)}
           />
           <EditableCell
-            label="品类"
+            label="Categoría"
             field={spec.category}
             fieldName="category"
             onChange={(val) => updateField('category', val)}
           />
           <EditableCell
-            label="风格"
+            label="Estilo"
             field={spec.product_type}
             fieldName="product_type"
             onChange={(val) => updateField('product_type', val)}
             isProductType
           />
           <EditableCell
-            label="品牌色"
+            label="Color de marca"
             field={spec.brand_color_hex}
             fieldName="brand_color_hex"
             onChange={(val) => updateField('brand_color_hex', val)}
@@ -874,7 +876,7 @@ export function ConfirmationCard({
           {spec.price && (
             <label data-testid="field-price" className="flex flex-col gap-s-1 text-xs">
               <span className="font-mono uppercase tracking-wider text-ink-faint">
-                价格
+                Precio
                 <ConfidenceBadge field={spec.price} />
               </span>
               <input
@@ -898,7 +900,7 @@ export function ConfirmationCard({
           )}
           {spec.selling_points.length > 0 && (
             <div data-testid="field-selling_points" className="flex flex-col gap-s-1 text-xs">
-              <span className="font-mono uppercase tracking-wider text-ink-faint">卖点</span>
+              <span className="font-mono uppercase tracking-wider text-ink-faint">Puntos clave</span>
               {spec.selling_points.map((sp, i) => (
                 <input
                   key={`${sp.reasoning}-${i}`}
@@ -922,7 +924,7 @@ export function ConfirmationCard({
 
       <div className="rounded-input border border-border-subtle bg-surface-02 p-s-3 text-xs">
         <label className="flex flex-col gap-s-1">
-          <span className="font-mono uppercase tracking-wider text-ink-faint">模板方案</span>
+          <span className="font-mono uppercase tracking-wider text-ink-faint">Esquema de plantilla</span>
           <select
             data-testid="template-scheme-select"
             value={selectedSchemeRef}
@@ -930,13 +932,13 @@ export function ConfirmationCard({
             className={FIELD_INPUT_CLS}
           >
             {schemes.length === 0 ? (
-              <option value="builtin:default">默认模板方案</option>
+              <option value="builtin:default">Esquema de plantilla por defecto</option>
             ) : (
               schemes
                 .filter((scheme) => scheme.enabled)
                 .map((scheme) => (
                   <option key={scheme.id} value={scheme.id}>
-                    {scheme.source === 'built_in' ? '内置 · ' : '自定义 · '}
+                    {scheme.source === 'built_in' ? 'Integrado · ' : 'Personalizado · '}
                     {scheme.name}
                   </option>
                 ))
@@ -944,7 +946,7 @@ export function ConfirmationCard({
           </select>
         </label>
         <p className="mt-s-2 text-ink-muted">
-          默认方案保持现有生成效果；自定义方案会作为生成约束写入最终提示词。
+          El esquema por defecto mantiene el comportamiento de generación actual; los esquemas personalizados se agregan como restricciones al prompt final.
         </p>
       </div>
 
@@ -954,11 +956,10 @@ export function ConfirmationCard({
       >
         <div className="mb-s-3 flex flex-wrap items-center justify-between gap-s-2">
           <div>
-            <h3 className="font-mono uppercase tracking-wider text-ink-faint">输出计划</h3>
+            <h3 className="font-mono uppercase tracking-wider text-ink-faint">Plan de salida</h3>
             <p className="mt-1 text-ink-muted">
-              {sourceLabel(plan.plan_source)} · 已选{' '}
-              {plan.items.filter((item) => item.enabled).length}/{plan.items.length} 项 ·
-              仅确认后才会开始生成
+              {sourceLabel(plan.plan_source)} · {plan.items.filter((item) => item.enabled).length}/{plan.items.length} seleccionados ·
+              La generación solo inicia al confirmar
             </p>
           </div>
           <div className="flex flex-wrap gap-s-2">
@@ -967,21 +968,21 @@ export function ConfirmationCard({
               onClick={() => addPlanItem('white_bg')}
               className="rounded-input border border-border-subtle px-s-2 py-s-1 text-ink-secondary hover:border-accent hover:text-accent"
             >
-              + 白底主图
+              + Imagen principal fondo blanco
             </button>
             <button
               type="button"
               onClick={() => addPlanItem('model_showcase')}
               className="rounded-input border border-border-subtle px-s-2 py-s-1 text-ink-secondary hover:border-accent hover:text-accent"
             >
-              + 模特图
+              + Imagen con modelo
             </button>
             <button
               type="button"
               onClick={() => addPlanItem('ugc_style')}
               className="rounded-input border border-border-subtle px-s-2 py-s-1 text-ink-secondary hover:border-accent hover:text-accent"
             >
-              + 试穿/买家秀
+              + Prueba/Reseña
             </button>
             <button
               type="button"
@@ -996,7 +997,7 @@ export function ConfirmationCard({
               onClick={addFullKitPlan}
               className="rounded-input border border-border-subtle px-s-2 py-s-1 text-ink-secondary hover:border-accent hover:text-accent"
             >
-              添加完整 14 图
+              Agregar kit completo de 14
             </button>
           </div>
         </div>
@@ -1004,7 +1005,7 @@ export function ConfirmationCard({
         <div className="flex flex-col gap-s-2">
           {plan.items.length === 0 ? (
             <div className="rounded-input border border-dashed border-border-subtle p-s-3 text-ink-muted">
-              暂无输出项，请添加白底主图、模特图、买家秀、Banner 或完整 14 图计划。
+              Aún no hay salidas. Agrega imagen principal con fondo blanco, imagen con modelo, reseña, Banner o el plan completo de 14 imágenes.
             </div>
           ) : (
             plan.items.map((item, index) => (
@@ -1029,7 +1030,7 @@ export function ConfirmationCard({
                         {index + 1}. {item.title}
                       </span>
                       <span className="mt-0.5 block text-ink-muted">
-                        {item.reason || '已加入输出计划'} · {item.aspect_ratio || '自适应'}
+                        {item.reason || 'Agregado al plan de salida'} · {item.aspect_ratio || 'Adaptable'}
                       </span>
                     </span>
                   </label>
@@ -1038,14 +1039,14 @@ export function ConfirmationCard({
                     onClick={() => removePlanItem(item.id)}
                     className="text-ink-faint hover:text-danger"
                   >
-                    移除
+                    Quitar
                   </button>
                 </div>
 
                 <div className="grid gap-s-2 sm:grid-cols-2">
                   <label className="flex flex-col gap-s-1">
                     <span className="font-mono uppercase tracking-wider text-ink-faint">
-                      输出类型
+                      Tipo de salida
                     </span>
                     <input
                       type="text"
@@ -1056,7 +1057,7 @@ export function ConfirmationCard({
                   </label>
                   <label className="flex flex-col gap-s-1">
                     <span className="font-mono uppercase tracking-wider text-ink-faint">
-                      模板 Ref
+                      Ref. plantilla
                     </span>
                     <input
                       type="text"
@@ -1064,13 +1065,13 @@ export function ConfirmationCard({
                       onChange={(e) =>
                         updatePlanItem(item.id, { template_ref: e.target.value || null })
                       }
-                      placeholder={item.template_name ?? '可留空使用推荐模板'}
+                      placeholder={item.template_name ?? 'Déjalo vacío para usar la plantilla recomendada'}
                       className={FIELD_INPUT_CLS}
                     />
                   </label>
                   <label className="flex flex-col gap-s-1">
                     <span className="font-mono uppercase tracking-wider text-ink-faint">
-                      保存目标
+                      Destino al guardar
                     </span>
                     <select
                       value={item.destination_type}
@@ -1082,13 +1083,13 @@ export function ConfirmationCard({
                       }
                       className={FIELD_INPUT_CLS}
                     >
-                      <option value="asset">独立资产</option>
-                      <option value="kit_slot">套包槽位</option>
+                      <option value="asset">Recurso independiente</option>
+                      <option value="kit_slot">Slot del kit</option>
                     </select>
                   </label>
                   <label className="flex flex-col gap-s-1">
                     <span className="font-mono uppercase tracking-wider text-ink-faint">
-                      槽位 / 比例
+                      Slot / Proporción
                     </span>
                     <input
                       type="text"
@@ -1115,7 +1116,7 @@ export function ConfirmationCard({
         </div>
       </div>
 
-      {/* ── Action row ── */}
+      {/* ── Fila de acciones ── */}
       <div className="flex items-center gap-s-3 pt-s-2">
         <button
           data-testid="start-button"
@@ -1128,7 +1129,7 @@ export function ConfirmationCard({
             'disabled:opacity-50 disabled:pointer-events-none'
           )}
         >
-          {isJobActive ? '生成任务已启动' : '确认计划并开始生成'}
+          {isJobActive ? 'Tarea de generación iniciada' : 'Confirmar plan e iniciar generación'}
         </button>
 
         {mode === 'expanded' ? (
@@ -1137,7 +1138,7 @@ export function ConfirmationCard({
             onClick={() => handleSetMode('minimal')}
             className="text-sm text-accent underline-offset-4 hover:underline"
           >
-            收起
+            Contraer
           </button>
         ) : (
           <button
@@ -1146,7 +1147,7 @@ export function ConfirmationCard({
             onClick={() => handleSetMode('expanded')}
             className="text-sm text-accent underline-offset-4 hover:underline"
           >
-            展开详情
+            Ver detalles
           </button>
         )}
       </div>

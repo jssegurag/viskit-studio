@@ -1,4 +1,4 @@
-"""Durable source-image persistence for the new generation workflow."""
+"""Persistencia durable de imágenes fuente para el nuevo workflow de generación."""
 
 from __future__ import annotations
 

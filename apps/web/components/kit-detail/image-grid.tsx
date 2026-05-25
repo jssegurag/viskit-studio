@@ -62,7 +62,7 @@ export function ImageGrid({ images, kitId, className }: ImageGridProps) {
           return [...current, next];
         });
       } catch {
-        // Ignore malformed events — backend may send heartbeat lines.
+        // Ignorar eventos mal formados — el backend puede enviar líneas heartbeat.
       }
     };
     es.addEventListener('message', handle);
@@ -72,8 +72,8 @@ export function ImageGrid({ images, kitId, className }: ImageGridProps) {
     };
   }, [kitId]);
 
-  // Split into hero (H*) and detail (M*) buckets. Deleted slots are stored as
-  // NULL png_path rows; hide those empty slots so the remaining images collapse.
+  // Dividir en buckets hero (H*) y detail (M*). Los slots eliminados se almacenan
+  // como filas con png_path NULL; ocultar esos slots vacíos para que las imágenes restantes colapsen.
   const heroes = state.filter((m) => m.image_id.startsWith('H') && shouldShowTile(m)).slice(0, 5);
   const details = state.filter((m) => m.image_id.startsWith('M') && shouldShowTile(m)).slice(0, 9);
 
@@ -114,7 +114,7 @@ function Tile({ img, index, aspect }: { img: ImageMeta; index: number; aspect: s
   const isActive = status === 'running' || status === 'in_progress';
   const isDone = status === 'success' || status === 'color_locked' || status === 'ready';
   const isFailed = status === 'failed' || status === 'needs_review' || status === 'error';
-  const label = isActive ? '生成中' : isDone ? '完成' : isFailed ? '待处理' : null;
+  const label = isActive ? 'Generando' : isDone ? 'Listo' : isFailed ? 'Por revisar' : null;
   return (
     <div
       aria-label={`${img.image_id}${img.status ? ` · ${img.status}` : ''}`}

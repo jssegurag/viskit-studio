@@ -29,11 +29,11 @@ function KitBestsellerSubsection({ kit }: { kit: KitListItem }) {
   const meta = useKitMeta(kit.id, expanded);
 
   const ids = meta.data?.retrieved_bestseller_ids ?? [];
-  // Gate on isFetched (not !isLoading) so the empty-state copy doesn't flash
-  // before the first fetch completes — `meta.isLoading` is also false while
-  // the query is disabled (collapsed details), which would otherwise render
-  // empty-state inside an un-mounted-content branch and on the brief frame
-  // between expand and fetch-start.
+  // Gate sobre isFetched (no !isLoading) para que el copy del empty-state no
+  // parpadee antes de que se complete el primer fetch — `meta.isLoading`
+  // también es false mientras la query está deshabilitada (detalles colapsados),
+  // lo que de otro modo renderizaría el empty-state dentro de una rama de
+  // contenido no montado y en el breve frame entre expand y fetch-start.
   const isEmpty = meta.isFetched && (meta.data === null || ids.length === 0);
 
   return (
@@ -142,7 +142,7 @@ function KitHistoryRow({
 
 export function CatalogDrawer({ sku, open, onOpenChange }: CatalogDrawerProps) {
   const t = useTranslations('catalog');
-  const locale = useLocale() as 'zh' | 'en';
+  const locale = useLocale() as 'zh' | 'en' | 'es';
   const router = useRouter();
 
   const query = useSkuKits(sku?.sku ?? null);

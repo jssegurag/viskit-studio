@@ -1,21 +1,22 @@
 """
-ADR-010 config_io — file-lock + checksum + v2 Locking Semantics.
+ADR-010 config_io — bloqueo de archivos + checksum + Semántica de Bloqueo v2.
 
-Module API:
-    read(path)  -> (content, checksum)
+API del módulo:
+    read(path)  -> (contenido, checksum)
     write(path, expected_checksum, new_content) -> (new_checksum, http_status)
 
-Lock semantics:
-  1. fcntl.flock LOCK_SH for read, LOCK_EX for write.
-  2. 5-second timeout for LOCK_EX via LOCK_NB loop + 100ms sleeps.
-     On timeout: raise ConfigLockTimeoutError (ERR-CFG-001), HTTP 503, Retry-After: 2.
-  3. Inode stability: stat before+after acquiring lock. If st_ino changed,
-     raise ConfigInodeChangedError (ERR-CFG-002), HTTP 409.
-  4. Stale sentinel reaping: *.lock sidecar file holds writer PID.
-     If PID dead (os.kill raises ProcessLookupError), reap + log WARN
-     ConfigStaleSentinelReapedError (ERR-CFG-003). Not an error to caller.
-  5. Checksum: SHA-256 of content. write() requires expected_checksum to match;
-     mismatch -> ConfigChecksumMismatchError, HTTP 409.
+Semántica de bloqueo:
+  1. fcntl.flock LOCK_SH para lectura, LOCK_EX para escritura.
+  2. Timeout de 5 segundos para LOCK_EX vía bucle LOCK_NB + sleeps de 100ms.
+     Al expirar: lanza ConfigLockTimeoutError (ERR-CFG-001), HTTP 503, Retry-After: 2.
+  3. Estabilidad del inodo: stat antes y después de adquirir el bloqueo.
+     Si st_ino cambió, lanza ConfigInodeChangedError (ERR-CFG-002), HTTP 409.
+  4. Limpieza de centinelas obsoletos: el archivo lateral *.lock contiene el PID
+     del escritor. Si el PID está muerto (os.kill lanza ProcessLookupError), se
+     limpia y se registra WARN ConfigStaleSentinelReapedError (ERR-CFG-003).
+     No es un error para quien invoca.
+  5. Checksum: SHA-256 del contenido. write() requiere que expected_checksum
+     coincida; si no, lanza ConfigChecksumMismatchError, HTTP 409.
 """
 
 from __future__ import annotations
@@ -34,42 +35,42 @@ _LOCK_SLEEP_S = 0.1
 
 
 # ---------------------------------------------------------------------------
-# Exception hierarchy
+# Jerarquía de excepciones
 # ---------------------------------------------------------------------------
 
 class ConfigIOError(Exception):
-    """Base class for all config_io errors."""
+    """Clase base para todos los errores de config_io."""
     error_code: str = "ERR-CFG-000"
     http_status: int = 500
 
 
 class ConfigLockTimeoutError(ConfigIOError):
-    """ERR-CFG-001 — could not acquire LOCK_EX within timeout."""
+    """ERR-CFG-001 — no se pudo adquirir LOCK_EX dentro del timeout."""
     error_code = "ERR-CFG-001"
     http_status = 503
     retry_after = 2
 
 
 class ConfigInodeChangedError(ConfigIOError):
-    """ERR-CFG-002 — inode changed during lock-acquisition window (mv race)."""
+    """ERR-CFG-002 — el inodo cambió durante la adquisición del bloqueo (condición de carrera mv)."""
     error_code = "ERR-CFG-002"
     http_status = 409
 
 
 class ConfigStaleSentinelReapedError(ConfigIOError):
-    """ERR-CFG-003 — stale *.lock sentinel (dead PID) was reaped. WARN only."""
+    """ERR-CFG-003 — se limpió un centinela *.lock obsoleto (PID muerto). Solo WARN."""
     error_code = "ERR-CFG-003"
-    http_status = 200  # Not a caller error
+    http_status = 200  # No es un error de quien invoca
 
 
 class ConfigChecksumMismatchError(ConfigIOError):
-    """HTTP 409 — expected_checksum does not match current file checksum."""
+    """HTTP 409 — expected_checksum no coincide con el checksum actual del archivo."""
     error_code = "ERR-CFG-004"
     http_status = 409
 
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Utilidades
 # ---------------------------------------------------------------------------
 
 def _sha256(content: str) -> str:
@@ -81,14 +82,14 @@ def _sentinel_path(path: Path) -> Path:
 
 
 def _reap_stale_sentinel(sentinel: Path) -> None:
-    """Read sentinel PID; if process is dead, delete sentinel file and log WARN."""
+    """Lee el PID del centinela; si el proceso está muerto, borra el archivo y registra WARN."""
     if not sentinel.exists():
         return
     try:
         pid_text = sentinel.read_text().strip()
         pid = int(pid_text)
     except (ValueError, OSError):
-        # Corrupt sentinel — remove it
+        # Centinela corrupto — eliminarlo
         try:
             sentinel.unlink(missing_ok=True)
         except OSError:
@@ -101,7 +102,7 @@ def _reap_stale_sentinel(sentinel: Path) -> None:
     except ProcessLookupError:
         pid_alive = False
     except PermissionError:
-        # Process exists but we can't signal it — treat as alive
+        # El proceso existe pero no podemos enviarle señales — tratarlo como vivo
         pid_alive = True
 
     if not pid_alive:
@@ -133,8 +134,8 @@ def _remove_sentinel(sentinel: Path) -> None:
 
 def _acquire_exclusive_lock(fd: int, path: Path) -> None:
     """
-    Acquire LOCK_EX with a 5-second timeout using LOCK_NB polling.
-    Raises ConfigLockTimeoutError on expiry.
+    Adquiere LOCK_EX con un timeout de 5 segundos mediante polling con LOCK_NB.
+    Lanza ConfigLockTimeoutError cuando expira.
     """
     deadline = time.monotonic() + _LOCK_TIMEOUT_S
     while True:
@@ -151,12 +152,12 @@ def _acquire_exclusive_lock(fd: int, path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Public API
+# API pública
 # ---------------------------------------------------------------------------
 
 def read(path: Path) -> tuple[str, str]:
     """
-    Acquire LOCK_SH, read file, return (content, sha256_checksum).
+    Adquiere LOCK_SH, lee el archivo y retorna (contenido, sha256_checksum).
     """
     with open(path) as fh:
         fcntl.flock(fh.fileno(), fcntl.LOCK_SH)
@@ -170,20 +171,20 @@ def read(path: Path) -> tuple[str, str]:
 
 def write(path: Path, expected_checksum: str, new_content: str) -> tuple[str, int]:
     """
-    Acquire LOCK_EX (with 5s timeout), verify inode stability,
-    verify checksum, write new content, return (new_checksum, 200).
+    Adquiere LOCK_EX (con timeout de 5s), verifica la estabilidad del inodo,
+    verifica el checksum, escribe el nuevo contenido y retorna (new_checksum, 200).
 
     Raises:
-        ConfigLockTimeoutError     — could not acquire lock in time (HTTP 503)
-        ConfigInodeChangedError    — inode swapped during lock wait (HTTP 409)
-        ConfigChecksumMismatchError — stale expected_checksum (HTTP 409)
+        ConfigLockTimeoutError     — no se pudo adquirir el bloqueo a tiempo (HTTP 503)
+        ConfigInodeChangedError    — el inodo se intercambió durante la espera (HTTP 409)
+        ConfigChecksumMismatchError — expected_checksum desactualizado (HTTP 409)
     """
     sentinel = _sentinel_path(path)
 
-    # Step 1: reap stale sentinel before attempting lock
+    # Paso 1: limpiar centinela obsoleto antes de intentar el bloqueo
     _reap_stale_sentinel(sentinel)
 
-    # Step 2: stat inode BEFORE acquiring lock
+    # Paso 2: hacer stat del inodo ANTES de adquirir el bloqueo
     try:
         stat_before = os.stat(path)
     except FileNotFoundError:
@@ -191,16 +192,16 @@ def write(path: Path, expected_checksum: str, new_content: str) -> tuple[str, in
 
     inode_before = stat_before.st_ino if stat_before else None
 
-    # Step 3: open and acquire LOCK_EX
+    # Paso 3: abrir y adquirir LOCK_EX
     with open(path, "r+") as fh:
         fd = fh.fileno()
 
-        # Write our PID to sentinel so others can detect us
+        # Escribimos nuestro PID en el centinela para que otros nos detecten
         _write_sentinel(sentinel)
         try:
             _acquire_exclusive_lock(fd, path)
 
-            # Step 4: stat inode AFTER acquiring lock
+            # Paso 4: hacer stat del inodo DESPUÉS de adquirir el bloqueo
             try:
                 stat_after = os.stat(path)
                 inode_after = stat_after.st_ino
@@ -213,7 +214,7 @@ def write(path: Path, expected_checksum: str, new_content: str) -> tuple[str, in
                     f"(before={inode_before}, after={inode_after})"
                 )
 
-            # Step 5: verify checksum
+            # Paso 5: verificar checksum
             content = fh.read()
             current_checksum = _sha256(content)
             if current_checksum != expected_checksum:
@@ -222,7 +223,7 @@ def write(path: Path, expected_checksum: str, new_content: str) -> tuple[str, in
                     f"expected={expected_checksum!r}, current={current_checksum!r}"
                 )
 
-            # Step 6: write new content
+            # Paso 6: escribir el nuevo contenido
             fh.seek(0)
             fh.write(new_content)
             fh.truncate()

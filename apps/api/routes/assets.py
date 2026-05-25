@@ -1,4 +1,4 @@
-"""Minimal generated-asset APIs for standalone generation outputs."""
+"""APIs mínimas de assets generados para salidas de generación independientes."""
 
 from __future__ import annotations
 
